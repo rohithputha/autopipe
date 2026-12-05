@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AgentStatusBadge, AgentTag, PlatformNote, SpendBar } from "@/components/AgentBits";
+import { AgentSpend, AgentStatusBadge, AgentTag, PlatformNote } from "@/components/AgentBits";
 import { Agent, fmt, Run } from "@/lib/api";
 
 /** One card per agent session: what it is doing, what it has spent, how far it got. */
@@ -32,7 +32,7 @@ export default function AgentsBoard({ run, agents }: { run: Run; agents: Agent[]
                   {a.open_questions} for you</span>}
                 <AgentStatusBadge status={a.status} />
               </div>
-              <SpendBar cost={a.cost_usd} budget={a.budget_usd} />
+              <AgentSpend agent={a} />
               {a.kind === "engineer" && (
                 <div className="row small">
                   <span><strong data-testid="agent-submissions">{a.submissions}</strong> submission(s)</span>

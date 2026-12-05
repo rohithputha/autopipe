@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
-import { AgentStatusBadge, AgentTag, PlatformNote, SpendBar } from "@/components/AgentBits";
+import { AgentSpend, AgentStatusBadge, AgentTag, PlatformNote } from "@/components/AgentBits";
 import Decisions from "@/components/Decisions";
 import {
   Agent, AgentMessage, api, fmt, parseTs, Run, Submission, TERMINAL_STATES,
@@ -30,7 +30,8 @@ function MessageItem({ m, agent }: { m: AgentMessage; agent: Agent }) {
   const ts = time(parseTs(m.ts));
   if (m.direction === "to_agent") {
     const text = m.kind === "interrupt" ? "Interrupted the agent."
-      : m.kind === "budget" ? `Raised the budget to $${(m.data?.budget_usd ?? 0).toFixed(2)}.` : m.text;
+      : m.kind === "budget" ? (m.data?.calls ? "Granted more model calls."
+        : `Raised the budget to $${(m.data?.budget_usd ?? 0).toFixed(2)}.`) : m.text;
     return (
       <div className="thread-item from-user" data-testid="thread-user" data-kind={m.kind}>
         <div className="who">You <span className="muted small">{ts}</span></div>
@@ -145,7 +146,7 @@ export default function AgentThread() {
               Interrupt</button>)}
         </div>
         <div className="grid3" style={{ marginTop: 12 }}>
-          <div><div className="muted small">Spend</div><SpendBar cost={agent.cost_usd} budget={agent.budget_usd} /></div>
+          <div><div className="muted small">Spend</div><AgentSpend agent={agent} /></div>
           <div><div className="muted small">Submissions</div><strong>{agent.submissions}</strong></div>
           <div><div className="muted small">Best dev {run.spec?.metric?.primary}</div><strong>{fmt(agent.best_dev)}</strong></div>
         </div>
@@ -185,6 +186,13 @@ export default function AgentThread() {
             <button className="btn-primary" disabled={busy || !text.trim()} data-testid="send-steer"
               onClick={() => act(() => api.sendMessage(id, agentId, text.trim()), () => setText(""))}>Send</button>
           </div>
+          {agent.platform === "chatgpt" ? (
+          <div className="row" style={{ marginTop: 10 }}>
+            <span className="small">Model calls: {agent.model_calls ?? 0} of {agent.max_calls ?? "?"} (ChatGPT plan)</span>
+            <button disabled={busy} data-testid="thread-raise-budget"
+              onClick={() => act(() => api.raiseBudget(id, agentId, agent.budget_usd))}>Allow more calls</button>
+          </div>
+          ) : (
           <div className="row" style={{ marginTop: 10 }}>
             <span className="small">Session budget: raise to $</span>
             <input type="number" min={agent.cost_usd + 0.5} step={0.5} value={budget}
@@ -193,6 +201,7 @@ export default function AgentThread() {
             <button disabled={busy || !budget} data-testid="thread-raise-budget"
               onClick={() => act(() => api.raiseBudget(id, agentId, Number(budget)), () => setBudget(""))}>Raise</button>
           </div>
+          )}
         </>) : (
           <p className="muted" style={{ margin: 0 }} data-testid="steer-closed">
             {ACTIVE_RUN.includes(run.state) ? `This agent is ${agent.status}.`

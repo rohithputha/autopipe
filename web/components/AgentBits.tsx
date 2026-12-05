@@ -40,7 +40,28 @@ export function SpendBar({ cost, budget }: { cost: number; budget: number }) {
   );
 }
 
+/** What an agent has used: dollars on Claude, model calls on a ChatGPT plan (which has no per-call price). */
+export function AgentSpend({ agent }: { agent: Agent }) {
+  if (agent.platform === "chatgpt") {
+    const used = agent.model_calls ?? 0, max = agent.max_calls ?? 0;
+    const pct = max > 0 ? Math.min(100, (used / max) * 100) : 0;
+    return (
+      <div className="spend" data-testid="agent-spend" data-unit="calls">
+        <div className={`bar ${max && used >= max ? "over" : ""}`}><div style={{ width: `${pct}%` }} /></div>
+        <span className="small muted" title="Billed to your ChatGPT plan, not per call">
+          {used}{max ? ` / ${max}` : ""} model calls · ChatGPT plan</span>
+      </div>
+    );
+  }
+  return <SpendBar cost={agent.cost_usd} budget={agent.budget_usd} />;
+}
+
 export function PlatformNote({ platform }: { platform: string }) {
+  if (platform === "chatgpt") {
+    return <span className="badge gray" data-testid="chatgpt-note"
+      title="A local agent loop calling OpenAI models with your ChatGPT sign-in; commands run on this machine">
+      ChatGPT plan</span>;
+  }
   if (platform !== "scripted") return null;
   return (
     <span className="badge gray" data-testid="scripted-note"

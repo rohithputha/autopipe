@@ -13,6 +13,10 @@
     GET  /runs/{id}/report            run_report.md
     GET  /runs/{id}/export            zip of the exported pipeline
     GET  /runs/{id}/media?path=       media files for the labeling UI (run data only)
+    GET  /auth/status                 which Claude credential the server uses, and the ChatGPT sign-in
+    POST /auth/chatgpt/start          begin "Continue with ChatGPT": returns the URL to open (same machine only)
+    POST /auth/chatgpt/cancel         abandon a sign-in in progress
+    POST /auth/chatgpt/logout         revoke and forget the ChatGPT sign-in
 
   Agentic runs (research_mode=agentic): steer the Researcher / Engineer agents
     GET  /runs/{id}/agents                       sessions: candidate, status, spend, submissions, best dev score
@@ -31,7 +35,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import FastAPI, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
@@ -60,7 +64,11 @@ class BudgetBody(BaseModel):
 def _public_agent(a: dict[str, Any], open_q: int = 0) -> dict[str, Any]:
     return {k: a.get(k) for k in ("id", "candidate_id", "kind", "platform", "session_id", "status", "budget_usd",
                                   "cost_usd", "submissions", "best_dev", "trace_url", "last_message",
-                                  "created_at", "updated_at")} | {"open_questions": open_q}
+                                  "created_at", "updated_at")} | {
+        "open_questions": open_q,
+        # plan-billed platforms (ChatGPT) meter model calls instead of dollars
+        "model_calls": (a.get("data_json") or {}).get("model_calls"),
+        "max_calls": (a.get("data_json") or {}).get("max_calls")}
 
 
 def _public_message(m: dict[str, Any]) -> dict[str, Any]:
@@ -130,6 +138,60 @@ def create_app(inline_worker: bool = False, orchestrator: Orchestrator | None = 
 
     @app.get("/health")
     def health() -> dict[str, Any]:
+        return {"ok": True}
+
+    @app.get("/auth/status")
+    def auth() -> dict[str, Any]:
+        """Which Claude credential this server uses (never the secret itself), and whether agentic runs work."""
+        import os
+
+        from autopipe.auth import SIGN_IN_COMMAND, auth_status
+        from autopipe.chatgpt_auth import SIGN_IN_COMMAND as CHATGPT_SIGN_IN
+        from autopipe.chatgpt_auth import default_auth
+
+        st = auth_status()
+        gpt = {**default_auth().status(), "sign_in_command": CHATGPT_SIGN_IN}
+        offline = os.environ.get("AUTOPIPE_OFFLINE") == "1"
+        demo = os.environ.get("AUTOPIPE_AGENT_PLATFORM") == "scripted-demo"
+        providers = {"claude": demo or (st["signed_in"] and not offline),
+                     "chatgpt": demo or (bool(gpt.get("plan_usage")) and not offline)}
+        return {**st, "offline": offline, "scripted_demo_agents": demo,
+                "agentic_available": any(providers.values()), "providers": providers,
+                "sign_in_command": SIGN_IN_COMMAND, "chatgpt": gpt}
+
+    def _local_only(request: Request) -> None:
+        # the OAuth callback listens on this machine's loopback, and a sign-in changes whose plan agents use:
+        # only someone at this machine may start or end one
+        host = request.client.host if request.client else ""
+        if host not in ("127.0.0.1", "::1", "localhost", "testclient"):
+            raise HTTPException(403, "ChatGPT sign-in can only be started from the machine that runs AutoPipe "
+                                     "(run `autopipe login --chatgpt` there)")
+
+    @app.post("/auth/chatgpt/start")
+    def chatgpt_start(request: Request) -> dict[str, Any]:
+        from autopipe.chatgpt_auth import ChatGPTAuthError, default_auth
+
+        _local_only(request)
+        try:
+            p = default_auth().start_sign_in()
+        except ChatGPTAuthError as e:
+            raise HTTPException(409, str(e)) from None
+        return {"authorize_url": p.authorize_url, "redirect_uri": p.redirect_uri}
+
+    @app.post("/auth/chatgpt/cancel")
+    def chatgpt_cancel(request: Request) -> dict[str, Any]:
+        from autopipe.chatgpt_auth import default_auth
+
+        _local_only(request)
+        default_auth().cancel()
+        return {"ok": True}
+
+    @app.post("/auth/chatgpt/logout")
+    def chatgpt_logout(request: Request) -> dict[str, Any]:
+        from autopipe.chatgpt_auth import default_auth
+
+        _local_only(request)
+        default_auth().sign_out()
         return {"ok": True}
 
     @app.post("/uploads")
@@ -342,10 +404,23 @@ def create_app(inline_worker: bool = False, orchestrator: Orchestrator | None = 
         o.db.log(run_id, "steer", f"interrupt {a['candidate_id'] or a['kind']}", {"agent_id": agent_id})
         return _public_message(o.db.get_agent_message(mid))
 
+    def _answer_budget_questions(run_id: str, agent_id: str, answer: str) -> None:
+        from datetime import UTC, datetime
+
+        for q in o.db.agent_messages(run_id, agent_id=agent_id, direction="from_agent", status="open"):
+            if (q["data_json"] or {}).get("type") == "budget":
+                o.db.update_agent_message(q["id"], status="answered", answer=answer, answered_at=datetime.now(UTC))
+
     @app.post("/runs/{run_id}/agents/{agent_id}/budget")
     def agent_budget(run_id: str, agent_id: str, body: BudgetBody) -> dict[str, Any]:
         a = get_agent(run_id, agent_id)
         require_active(run_id, a)
+        if a["platform"] == "chatgpt":  # plan usage has no price: a raise grants another block of model calls
+            mid = o.db.add_agent_message(run_id, agent_id, "to_agent", "budget", "more model calls",
+                                         {"budget_usd": float(a["budget_usd"] or 0), "calls": True})
+            _answer_budget_questions(run_id, agent_id, "Granted another block of model calls")
+            o.db.log(run_id, "steer", f"more model calls for {a['candidate_id'] or a['kind']}", {"agent_id": agent_id})
+            return _public_message(o.db.get_agent_message(mid))
         if body.budget_usd <= float(a["cost_usd"] or 0):
             raise HTTPException(422, f"the new budget must exceed what the agent has spent (${a['cost_usd']})")
         run = get_run(run_id)
@@ -359,12 +434,7 @@ def create_app(inline_worker: bool = False, orchestrator: Orchestrator | None = 
                                      "budget first")
         mid = o.db.add_agent_message(run_id, agent_id, "to_agent", "budget", f"budget -> ${body.budget_usd:.2f}",
                                      {"budget_usd": body.budget_usd})
-        from datetime import UTC, datetime
-
-        for q in o.db.agent_messages(run_id, agent_id=agent_id, direction="from_agent", status="open"):
-            if (q["data_json"] or {}).get("type") == "budget":
-                o.db.update_agent_message(q["id"], status="answered", answer=f"Budget raised to ${body.budget_usd:.2f}",
-                                          answered_at=datetime.now(UTC))
+        _answer_budget_questions(run_id, agent_id, f"Budget raised to ${body.budget_usd:.2f}")
         o.db.log(run_id, "steer", f"budget of {a['candidate_id'] or a['kind']} -> ${body.budget_usd:.2f}",
                  {"agent_id": agent_id})
         return _public_message(o.db.get_agent_message(mid))

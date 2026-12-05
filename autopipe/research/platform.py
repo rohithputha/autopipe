@@ -128,7 +128,8 @@ class ManagedAgentsPlatform:
     $AUTOPIPE_HOME/managed_agents.json; a changed definition updates the agent in place (new version).
 
     Configuration (environment variables):
-      ANTHROPIC_API_KEY                control-plane key (never placed on self-hosted worker hosts' tool env)
+      credentials                      the SDK's own chain: `autopipe login` (browser sign-in profile, preferred),
+                                       or ANTHROPIC_API_KEY (servers / CI); see autopipe/auth.py
       AUTOPIPE_MA_SANDBOX              cloud (default) | self_hosted
       AUTOPIPE_MA_ENVIRONMENT_ID       existing environment to use (required for self_hosted)
       ANTHROPIC_ENVIRONMENT_KEY        self_hosted only: the environment key generated in the Console
@@ -571,9 +572,10 @@ class ScriptedPlatform:
         return dest
 
 
-def default_platform() -> AgentPlatform:
-    """Managed Agents when credentials are present and offline mode is off. AUTOPIPE_AGENT_PLATFORM=scripted-demo
-    selects the scripted demo agents instead (not Claude; for UI work and the browser test)."""
+def default_platform(provider: str = "claude") -> AgentPlatform:
+    """`claude`: Managed Agents when credentials are present and offline mode is off. `chatgpt`: a local agent loop
+    on the user's ChatGPT plan (needs `autopipe login --chatgpt`). AUTOPIPE_AGENT_PLATFORM=scripted-demo selects
+    the scripted demo agents instead (neither Claude nor ChatGPT; for UI work and the browser test)."""
     from autopipe.registry import _anthropic_credentials
 
     if os.environ.get("AUTOPIPE_AGENT_PLATFORM") == "scripted-demo":
@@ -581,6 +583,21 @@ def default_platform() -> AgentPlatform:
 
         return demo_platform()
 
+    if provider == "chatgpt":
+        from autopipe.chatgpt_auth import SIGN_IN_COMMAND, default_auth
+        from autopipe.research.chatgpt_platform import ChatGPTPlatform
+
+        if os.environ.get("AUTOPIPE_OFFLINE") == "1":
+            raise RuntimeError("agentic research needs a model: unset AUTOPIPE_OFFLINE")
+        auth = default_auth()
+        if not auth.signed_in():
+            raise RuntimeError(f"agentic research on ChatGPT needs a ChatGPT sign-in with plan usage allowed: run "
+                               f"`{SIGN_IN_COMMAND}` (or \"Continue with ChatGPT\" in the web UI)")
+        return ChatGPTPlatform(auth)
+    if provider != "claude":
+        raise RuntimeError(f"unknown agent provider {provider!r} (claude or chatgpt)")
+
     if os.environ.get("AUTOPIPE_OFFLINE") == "1" or not _anthropic_credentials():
-        raise RuntimeError("agentic research needs Claude credentials (ANTHROPIC_API_KEY) and AUTOPIPE_OFFLINE unset")
+        raise RuntimeError("agentic research needs Claude credentials: sign in with `autopipe login` (or set "
+                           "ANTHROPIC_API_KEY), and unset AUTOPIPE_OFFLINE")
     return ManagedAgentsPlatform()

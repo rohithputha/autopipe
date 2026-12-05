@@ -51,7 +51,14 @@ function DecisionCard({ runId, q, agent, onChange }: {
       </div>
       <div className="decision-text" data-testid="decision-text">{q.text}</div>
       {q.data?.context && <div className="muted small">{q.data.context}</div>}
-      {isBudget && agent ? (
+      {isBudget && agent?.platform === "chatgpt" ? (
+        <div className="row">
+          <span className="small">Used {agent.model_calls ?? 0} model calls on your ChatGPT plan.</span>
+          <button className="btn-primary" disabled={busy} data-testid="raise-budget"
+            onClick={() => act(() => api.raiseBudget(runId, agent.id, agent.budget_usd))}>Allow more and continue</button>
+          <span className="muted small">If your plan&apos;s limit was reached, continue once it has reset.</span>
+        </div>
+      ) : isBudget && agent ? (
         <div className="row">
           <span className="small">Spent ${agent.cost_usd.toFixed(2)} of ${agent.budget_usd.toFixed(2)}. New limit $</span>
           <input type="number" min={agent.cost_usd + 0.5} step={0.5} value={budget} data-testid="budget-input"

@@ -18,6 +18,8 @@ test("agents: board, questions, steering, budget raise", async ({ page }) => {
   const files = readdirSync(dataDir).filter((f) => f.endsWith(".jpg")).sort().map((f) => path.join(dataDir, f));
 
   await page.goto("/");
+  // the server runs scripted demo agents, and the top bar says so
+  await expect(page.getByTestId("claude-account")).toContainText("Demo agents (not Claude)");
   await page.getByTestId("description").fill("Find every empty facing on store shelf photos (agentic research).");
   await page.getByTestId("file-input").setInputFiles(files);
   await page.getByTestId("task-spec").fill(readFileSync(path.join(EXAMPLE, "task_spec.yaml"), "utf8"));
@@ -85,4 +87,19 @@ test("agents: board, questions, steering, budget raise", async ({ page }) => {
   await expect(page.getByTestId("leaderboard-dev-note")).toHaveCount(0);
   await expect(page.getByTestId("steer-closed")).toHaveCount(0);
   await shot(page, "4-run-gate2");
+});
+
+test("ChatGPT sign-in entry point (does not contact OpenAI)", async ({ page }) => {
+  await page.goto("/");
+  const btn = page.getByTestId("chatgpt-button");
+  await expect(btn).toHaveText(/Continue with ChatGPT/);
+  await btn.click();
+  const pop = page.getByTestId("chatgpt-pop");
+  await expect(pop).toContainText("Use your ChatGPT plan");
+  await expect(pop).toContainText("autopipe login --chatgpt");
+  await expect(pop.getByTestId("chatgpt-start")).toBeVisible();
+  await shot(page, "5-continue-with-chatgpt");
+  // agentic research: the provider picker offers ChatGPT, disabled until signed in (demo agents enable both)
+  await page.getByTestId("research-mode").selectOption("agentic");
+  await expect(page.getByTestId("agent-provider")).toBeVisible();
 });

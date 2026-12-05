@@ -158,3 +158,20 @@ tr.winner td { background: var(--ok-weak); }
 .submission.failed { border-color: #f0c4bf; }
 .failure { background: var(--bad-weak); color: var(--bad); padding: 8px; border-radius: 6px; white-space: pre-wrap; margin: 4px 0 0; max-height: 180px; overflow: auto; }
 .composer textarea { margin-bottom: 8px; }
+
+/* Claude account indicator */
+.topbar .spacer { flex: 1; }
+.account { position: relative; }
+.account-btn { background: transparent; color: #dfe4ee; border-color: #3a4257; font-size: 13px; padding: 5px 12px; }
+.account-btn:hover { background: #222a3d; }
+.account-btn.cta { background: #d97757; border-color: #d97757; color: #fff; }
+.account-btn.cta:hover { background: #c4664a; }
+.account .dot { width: 8px; height: 8px; border-radius: 50%; background: #8a93a6; display: inline-block; }
+.account .dot.on { background: #3ccf7e; }
+.account-pop { position: absolute; right: 0; top: calc(100% + 8px); width: 380px; background: #fff; color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 16px; box-shadow: 0 8px 24px rgba(20, 26, 42, .15); z-index: 10; font-weight: 400; }
+.account-pop pre { background: #f2f4f7; padding: 8px 10px; border-radius: 6px; }
+.warn-text { color: var(--warn); }
+.account-btn.gpt { background: #fff; border-color: #fff; color: #0d0d0d; }
+.account-btn.gpt:hover { background: #e9e9ec; }
+.topbar .account + .account { margin-left: 8px; }

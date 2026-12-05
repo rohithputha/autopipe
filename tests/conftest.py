@@ -20,4 +20,9 @@ def autopipe_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("AUTOPIPE_OFFLINE", "1")
     monkeypatch.delenv("AUTOPIPE_DB_URL", raising=False)
     monkeypatch.delenv("AUTOPIPE_REGISTRY_FILES", raising=False)
+    # never pick up the developer's real Claude sign-in or keys
+    monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path / "anthropic_config"))
+    for v in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE", "ANTHROPIC_FEDERATION_RULE_ID",
+              "ANTHROPIC_ORGANIZATION_ID", "AUTOPIPE_AGENT_PLATFORM"):
+        monkeypatch.delenv(v, raising=False)
     return home

@@ -58,16 +58,16 @@ class ModelEntry(BaseModel):
                 if importlib.util.find_spec("anthropic") is None:
                     return False, "python package 'anthropic' not installed"
                 if not _anthropic_credentials():
-                    return False, "no Anthropic credentials (ANTHROPIC_API_KEY / ant auth login)"
+                    return False, "not signed in to Claude (run `autopipe login`, or set ANTHROPIC_API_KEY)"
             elif importlib.util.find_spec(req) is None:
                 return False, f"python package {req!r} not installed"
         return True, ""
 
 
 def _anthropic_credentials() -> bool:
-    if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
-        return True
-    return (Path.home() / ".config" / "anthropic").exists()
+    from autopipe.auth import has_credentials
+
+    return has_credentials()
 
 
 def autopipe_home() -> Path:

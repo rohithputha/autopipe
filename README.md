@@ -32,7 +32,13 @@ autopipe api --worker              # REST API on :8000 with an in-process worker
 cd web && npm install && npm run dev   # UI on :3000 (task form, labeling, leaderboard, report, export)
 ```
 
-With Claude credentials (`ant auth login`, or `ANTHROPIC_API_KEY`) and without `AUTOPIPE_OFFLINE`, agents run as
+**Sign in with Claude:** `autopipe login` opens a browser to sign in to your Claude Console account. There is no API
+key to create or paste (decision 0016), and `autopipe whoami` shows what AutoPipe uses. Usage is billed to that
+Console organization. If you have a Max, Ultra or Team plan, link its monthly API credits to that organization on
+claude.ai (Settings → Billing). A claude.ai login itself can't be used by third-party apps, and Pro plans include
+no API credits. Servers and CI can set `ANTHROPIC_API_KEY` instead.
+
+With Claude credentials and without `AUTOPIPE_OFFLINE`, agents run as
 Claude tool-use loops (`claude-opus-5-5`). Claude-backed blocks (VLM classifier, captioner, extractor, LLM judge) also
 become available.
 
@@ -77,13 +83,37 @@ Humans steer from the web UI (run page: "Waiting for you" inbox and agents board
 | `POST /runs/{id}/agents/{agent}/budget` | raise a paused agent's hard spend limit (within the run budget) |
 | `GET /runs/{id}/questions`, `POST .../questions/{q}/answer` | the inbox of `ask_human` questions |
 
-Sessions run on Claude Managed Agents. They need `ANTHROPIC_API_KEY` and `AUTOPIPE_OFFLINE` unset. Set
+Sessions run on Claude Managed Agents. They need Claude credentials (`autopipe login`, or `ANTHROPIC_API_KEY`)
+and `AUTOPIPE_OFFLINE` unset. Set
 `AUTOPIPE_MA_SANDBOX=self_hosted` with `AUTOPIPE_MA_ENVIRONMENT_ID` and `ANTHROPIC_ENVIRONMENT_KEY` to run agents'
 tools on your own GPU host. Caveats:
 - **The live Managed Agents path is untested.** Tests drive the whole loop with scripted agents (`ScriptedPlatform`)
   and check the API calls against the SDK through a mocked HTTP transport. No run against the real service yet.
 - Scoring runs agent-written `setup.sh` / `pip install` with network access. With the `local` backend that is your
   machine: use `--backend docker` for anything real.
+
+### Agents on your ChatGPT plan (`--agents chatgpt`)
+
+"Continue with ChatGPT" (top bar of the web UI, or `autopipe login --chatgpt`) signs in with OpenAI's
+subscription-sharing flow, so agents use your ChatGPT plan (Go, Plus, Pro or Business) instead of API billing.
+OpenAI runs no agent loop for this, so AutoPipe runs one locally (`autopipe/research/chatgpt_platform.py`): it calls
+the Responses API with your sign-in and runs the model's `bash` and file tools in a docker container per session
+(or, only if you set `AUTOPIPE_CHATGPT_SANDBOX=local`, directly on your machine).
+
+```bash
+autopipe login --chatgpt          # browser sign-in; callback on http://127.0.0.1:1455
+autopipe new --description "..." --data ./data --research agentic --agents chatgpt --drive
+```
+
+- **Allowed use:** OpenAI permits this for personal projects run locally and open-source projects. Hosted or paid
+  deployments must join OpenAI's waitlist first.
+- **Limits:** usage counts against your plan and any per-app limit you set in ChatGPT (Settings → Usage → App
+  limits). Sessions report $0 and are capped in model calls instead (`AUTOPIPE_CHATGPT_MAX_CALLS`, default 150);
+  at the cap, or at the plan's limit, an agent pauses and asks you to let it continue.
+- Sign-in must happen on the machine that runs AutoPipe. For a remote box, sign in locally and copy
+  `$AUTOPIPE_HOME/chatgpt/` over SSH.
+- `AUTOPIPE_CHATGPT_MODEL` picks the model; by default the first one your plan lists for apps.
+- **Untested against OpenAI's live service.** Tests use fake OAuth and Responses endpoints. See decision 0017.
 
 ## Milestones (SPEC §11) and their checks
 

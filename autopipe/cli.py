@@ -169,7 +169,8 @@ def cmd_new(a: argparse.Namespace) -> int:
     rid = o.create_run(RunCreate(description=a.description, data_dir=a.data, task_spec=spec, gate_mode=a.gate_mode,
                                  labels_dir=a.labels, max_rounds=a.max_rounds, parallelism=a.parallelism,
                                  backend=a.backend, research_mode=a.research,
-                                 agent_budget_usd=a.agent_budget_usd, max_submissions=a.max_submissions))
+                                 agent_budget_usd=a.agent_budget_usd, max_submissions=a.max_submissions,
+                                 agent_provider=a.agents))
     print(rid)
     if a.drive:
         state = o.drive(rid)
@@ -266,6 +267,41 @@ def cmd_build_runner(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_login(a: argparse.Namespace) -> int:
+    if a.chatgpt:
+        from autopipe import chatgpt_auth
+
+        return chatgpt_auth.login(port=a.port, open_browser=not a.no_browser)
+    from autopipe.auth import auth_status, login
+
+    rc = login(a.profile)
+    if rc == 0:
+        print(f"AutoPipe now uses: {auth_status()['label']}")
+    return rc
+
+
+def cmd_logout(a: argparse.Namespace) -> int:
+    if a.chatgpt:
+        from autopipe import chatgpt_auth
+
+        return chatgpt_auth.logout()
+    from autopipe.auth import logout
+
+    return logout()
+
+
+def cmd_auth_status(a: argparse.Namespace) -> int:
+    from autopipe.auth import auth_status
+    from autopipe.chatgpt_auth import default_auth
+
+    st = auth_status()
+    print("Claude:  " + st["label"] + (f"\n         {st['how']}" if not st["signed_in"] else ""))
+    g = default_auth().status()
+    print("ChatGPT: " + g["label"] + (f"\n         {g['how']}" if not g["signed_in"] else "")
+          + (f"\n         warning: {g['warning']}" if g.get("warning") else ""))
+    return 0 if st["signed_in"] or g.get("plan_usage") else 1
+
+
 def cmd_api(a: argparse.Namespace) -> int:
     import uvicorn
 
@@ -329,7 +365,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--parallelism", type=int, default=2)
     s.add_argument("--backend", default="local", choices=["local", "docker"])
     s.add_argument("--research", default="catalog", choices=["catalog", "agentic"],
-                   help="agentic: Claude Managed Agents research and write the candidates (needs credentials)")
+                   help="agentic: coding agents research and write the candidates (needs a sign-in)")
+    s.add_argument("--agents", default="claude", choices=["claude", "chatgpt"],
+                   help="agentic: Claude Managed Agents (default) or a local agent loop on your ChatGPT plan")
     s.add_argument("--agent-budget-usd", type=float, help="hard spend limit per Engineer session")
     s.add_argument("--max-submissions", type=int, default=8, help="per Engineer")
     s.add_argument("--drive", action="store_true", help="advance the run now (until a gate or the end)")
@@ -366,6 +404,19 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("build-runner", help="build the docker image used by the docker job backend")
     s.add_argument("--tag")
     s.set_defaults(fn=cmd_build_runner)
+
+    s = sub.add_parser("login", help="sign in in the browser: Claude Console account (default) or --chatgpt")
+    s.add_argument("--profile", help="Claude profile name, to keep several organizations apart")
+    s.add_argument("--chatgpt", action="store_true",
+                   help="Continue with ChatGPT: agents use your ChatGPT plan (personal / open-source local use)")
+    s.add_argument("--port", type=int, help="ChatGPT: loopback callback port (default 1455)")
+    s.add_argument("--no-browser", action="store_true", help="ChatGPT: print the URL instead of opening it")
+    s.set_defaults(fn=cmd_login)
+    s = sub.add_parser("logout", help="remove a browser sign-in from this machine")
+    s.add_argument("--chatgpt", action="store_true", help="sign out of ChatGPT (revokes the token)")
+    s.set_defaults(fn=cmd_logout)
+    s = sub.add_parser("whoami", help="which Claude / ChatGPT sign-in AutoPipe will use")
+    s.set_defaults(fn=cmd_auth_status)
 
     s = sub.add_parser("api", help="platform REST API")
     s.add_argument("--host", default="127.0.0.1")

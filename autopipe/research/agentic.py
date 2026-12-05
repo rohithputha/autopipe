@@ -301,6 +301,9 @@ class AgenticResearch:
             ctl.join(timeout=10)
         self._sync_usage()
         self._expire_questions()
+        close = getattr(self.platform, "close", None)
+        if close is not None:
+            close(h.id)
         if result is None:
             self.db.update_agent(aid, status="failed")
             raise RuntimeError(f"researcher ended without an accepted submission ({status})")
@@ -330,7 +333,20 @@ class AgenticResearch:
             t.join(timeout=30)
         self._sync_usage()
         self._expire_questions()
+        self._close_sessions()
         return self.stop_reason or "all engineers finished"
+
+    def _close_sessions(self) -> None:
+        """Release local resources (sandbox containers) on platforms that hold them."""
+        close = getattr(self.platform, "close", None)
+        if close is None:
+            return
+        for a in self.db.list_agents(self.run_id):
+            if a.get("session_id"):
+                try:
+                    close(a["session_id"])
+                except Exception:
+                    log.debug("could not close session %s", a["session_id"], exc_info=True)
 
     def _expire_questions(self) -> None:
         for m in self.db.agent_messages(self.run_id, direction="from_agent", status="open"):
@@ -402,6 +418,7 @@ class AgenticResearch:
         handled = set((self.db.get_agent(aid).get("data_json") or {}).get("handled", []))
         while True:
             stop_reason: str | None = None
+            idle_text = ""
             for ev in self.platform.events(sid):
                 if ev.type == "message" and ev.text.strip():
                     self.db.update_agent(aid, last_message=ev.text[-2000:])
@@ -425,13 +442,18 @@ class AgenticResearch:
                     self.platform.confirm_tool(sid, ev.id, allow=self._ask_permission(aid, ev))
                     handled.add(ev.id)
                 elif ev.type == "usage" and ev.cost_usd is not None:
-                    self.db.update_agent(aid, cost_usd=round(ev.cost_usd, 4))
+                    fields: dict[str, Any] = {"cost_usd": round(ev.cost_usd, 4)}
+                    if "model_calls" in ev.input:  # plan-billed platforms meter model calls, not dollars
+                        d = dict(self.db.get_agent(aid).get("data_json") or {})
+                        d.update(model_calls=ev.input["model_calls"], max_calls=ev.input.get("max_calls"))
+                        fields["data_json"] = d
+                    self.db.update_agent(aid, **fields)
                 elif ev.type == "error":
                     self.db.log(self.run_id, "agent", f"session error: {ev.text[:300]}", {"agent_id": aid})
                 elif ev.type == "terminated":
                     return "finished" if done() else "failed"
                 elif ev.type == "idle":
-                    stop_reason = ev.stop_reason
+                    stop_reason, idle_text = ev.stop_reason, ev.text
             reason = self._should_stop()
             if reason:
                 return "stopped"
@@ -440,6 +462,7 @@ class AgenticResearch:
             if stop_reason == "budget_reached":
                 self.db.update_agent(aid, status="budget_paused")
                 self.db.add_agent_message(self.run_id, aid, "from_agent", "question",
+                                          (idle_text + " " if idle_text else "") +
                                           "My session budget is used up. Raise it to let me continue, or leave it "
                                           "and I stop here.", {"type": "budget"})
                 self.db.log(self.run_id, "agent", "session budget reached; waiting for a budget raise",

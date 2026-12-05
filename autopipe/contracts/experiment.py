@@ -80,6 +80,7 @@ class RunCreate(BaseModel):
     research_mode: str = Field("catalog", pattern="^(catalog|agentic)$")
     agent_budget_usd: float | None = None  # per Engineer session; default: 90% of the API budget split evenly
     researcher_budget_usd: float | None = None
+    agent_provider: str = Field("claude", pattern="^(claude|chatgpt)$")  # whose models/subscription the agents use
     max_submissions: int = 8  # per Engineer
     agent_wall_hours: float | None = None  # default: 90% of the remaining wall-clock budget
 

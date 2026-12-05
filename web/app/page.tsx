@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import YAML from "yaml";
 import StateBadge from "@/components/StateBadge";
-import { api, RunListItem } from "@/lib/api";
+import { AgentProvider, api, AuthStatus, RunListItem } from "@/lib/api";
 
 function parseSpec(text: string): Record<string, unknown> | undefined {
   const t = text.trim();
@@ -28,6 +28,14 @@ export default function HomePage() {
   const [gateMode, setGateMode] = useState<"human" | "auto">("human");
   const [researchMode, setResearchMode] = useState<"catalog" | "agentic">("catalog");
   const [agentBudget, setAgentBudget] = useState("");
+  const [provider, setProvider] = useState<AgentProvider>("claude");
+  const [auth, setAuth] = useState<AuthStatus | null>(null);
+  useEffect(() => {
+    api.authStatus().then((a) => {
+      setAuth(a);
+      if (a.providers && !a.providers.claude && a.providers.chatgpt) setProvider("chatgpt");
+    }).catch(() => setAuth(null));
+  }, []);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [runs, setRuns] = useState<RunListItem[] | null>(null);
@@ -48,7 +56,9 @@ export default function HomePage() {
       setBusy("Creating run…");
       const run = await api.createRun({
         description: description.trim(), data_dir: up.data_dir, task_spec, gate_mode: gateMode,
-        research_mode: researchMode, agent_budget_usd: agentBudget ? Number(agentBudget) : null,
+        research_mode: researchMode,
+        agent_budget_usd: agentBudget && provider === "claude" ? Number(agentBudget) : null,
+        ...(researchMode === "agentic" ? { agent_provider: provider } : {}),
         labels_dir: up.labels_dir ?? undefined,
       });
       router.push(`/runs/${run.id}`);
@@ -104,10 +114,30 @@ export default function HomePage() {
           <select data-testid="research-mode" value={researchMode}
             onChange={(e) => setResearchMode(e.target.value as "catalog" | "agentic")}>
             <option value="catalog">catalog – built-in candidate pipelines (offline)</option>
-            <option value="agentic">agents – a Researcher and one Engineer agent per approach write real code</option>
+            <option value="agentic" disabled={auth !== null && !auth.agentic_available}>
+              agents – a Researcher and one Engineer agent per approach write real code</option>
           </select>
+          {auth && !auth.agentic_available && (
+            <div className="muted small" data-testid="agentic-needs-sign-in">
+              Agents need a sign-in: run <code>{auth.sign_in_command}</code> on the server machine, or use
+              {" "}<strong>Continue with ChatGPT</strong> at the top
+              {auth.offline ? ", and unset AUTOPIPE_OFFLINE" : ""}, then reload.</div>)}
         </label>
         {researchMode === "agentic" && (
+          <label className="field">
+            <span>Agents run on</span>
+            <select data-testid="agent-provider" value={provider}
+              onChange={(e) => setProvider(e.target.value as AgentProvider)}>
+              <option value="claude" disabled={!!auth?.providers && !auth.providers.claude}>
+                Claude – Managed Agents, billed to your Console organization</option>
+              <option value="chatgpt" disabled={!!auth?.providers && !auth.providers.chatgpt}>
+                ChatGPT plan – {auth?.chatgpt?.email || "Continue with ChatGPT first"}; commands run on this machine</option>
+            </select>
+            {provider === "chatgpt" && <div className="muted small">Uses your ChatGPT plan&apos;s limits (and any
+              per-app limit you set), not API dollars. Each agent gets a block of model calls and asks for more.</div>}
+          </label>
+        )}
+        {researchMode === "agentic" && provider === "claude" && (
           <label className="field">
             <span>Budget per Engineer agent (USD, optional)</span>
             <input type="number" min={0.5} step={0.5} data-testid="agent-budget" value={agentBudget}

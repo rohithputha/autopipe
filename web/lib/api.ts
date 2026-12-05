@@ -139,6 +139,8 @@ export interface Agent {
   trace_url: string | null;
   last_message: string | null;
   open_questions: number;
+  model_calls?: number | null; // plan-billed platforms (ChatGPT) meter model calls, not dollars
+  max_calls?: number | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -151,7 +153,7 @@ export interface AgentMessage {
   text: string;
   answer: string | null;
   status: "pending" | "delivered" | "failed" | "open" | "answered" | "expired";
-  data: { type?: string; context?: string | null; options?: string[] | null; budget_usd?: number } | null;
+  data: { type?: string; context?: string | null; options?: string[] | null; budget_usd?: number; calls?: boolean } | null;
   ts: string;
   answered_at: string | null;
   candidate_id?: string;
@@ -179,6 +181,35 @@ export function parseTs(ts: string | null | undefined): Date | null {
   if (!ts) return null;
   return new Date(ts.endsWith("Z") || /[+-]\d\d:?\d\d$/.test(ts) ? ts : ts + "Z");
 }
+
+export interface AuthStatus {
+  signed_in: boolean;
+  method: "api_key" | "auth_token" | "profile" | "federation" | "none";
+  label: string;
+  profile?: string;
+  how?: string;
+  offline: boolean;
+  scripted_demo_agents: boolean;
+  agentic_available: boolean;
+  providers?: { claude: boolean; chatgpt: boolean };
+  sign_in_command: string;
+  chatgpt?: ChatGPTStatus;
+}
+
+export interface ChatGPTStatus {
+  signed_in: boolean;
+  email?: string;
+  plan_usage?: boolean;
+  pending?: boolean;
+  label: string;
+  how?: string;
+  warning?: string;
+  error?: string;
+  usage_url?: string;
+  sign_in_command: string;
+}
+
+export type AgentProvider = "claude" | "chatgpt";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -211,7 +242,7 @@ export const api = {
   },
   createRun(body: { description: string; data_dir: string; task_spec?: Record<string, unknown>;
     gate_mode: "human" | "auto"; labels_dir?: string | null; research_mode?: "catalog" | "agentic";
-    agent_budget_usd?: number | null }) {
+    agent_budget_usd?: number | null; agent_provider?: AgentProvider }) {
     return req<Run>("/runs", json(body));
   },
   listRuns: () => req<RunListItem[]>("/runs"),
@@ -226,6 +257,10 @@ export const api = {
     req<Run>(`/runs/${id}/gate2`, json({ approve, note, experiment_id })),
   stop: (id: string) => req<Run>(`/runs/${id}/stop`, { method: "POST" }),
   report: (id: string) => req<string>(`/runs/${id}/report`),
+  authStatus: () => req<AuthStatus>("/auth/status"),
+  chatgptStart: () => req<{ authorize_url: string; redirect_uri: string }>("/auth/chatgpt/start", { method: "POST" }),
+  chatgptCancel: () => req<{ ok: boolean }>("/auth/chatgpt/cancel", { method: "POST" }),
+  chatgptLogout: () => req<{ ok: boolean }>("/auth/chatgpt/logout", { method: "POST" }),
   agents: (id: string) => req<Agent[]>(`/runs/${id}/agents`),
   agentMessages: (id: string, agent: string) => req<AgentMessage[]>(`/runs/${id}/agents/${agent}/messages`),
   agentSubmissions: (id: string, agent: string) => req<Submission[]>(`/runs/${id}/agents/${agent}/submissions`),

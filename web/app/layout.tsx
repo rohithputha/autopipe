@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ChatGPTAccount from "@/components/ChatGPTAccount";
+import ClaudeAccount from "@/components/ClaudeAccount";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,6 +16,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="topbar">
           <Link href="/">AutoPipe</Link>
           <span className="sub">task + sample data → tested pipeline</span>
+          <span className="spacer" />
+          <ChatGPTAccount />
+          <ClaudeAccount />
         </header>
         <main className="container">{children}</main>
       </body>
