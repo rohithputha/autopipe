@@ -26,6 +26,8 @@ export default function HomePage() {
   const [files, setFiles] = useState<File[]>([]);
   const [specText, setSpecText] = useState("");
   const [gateMode, setGateMode] = useState<"human" | "auto">("human");
+  const [researchMode, setResearchMode] = useState<"catalog" | "agentic">("catalog");
+  const [agentBudget, setAgentBudget] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [runs, setRuns] = useState<RunListItem[] | null>(null);
@@ -46,6 +48,7 @@ export default function HomePage() {
       setBusy("Creating run…");
       const run = await api.createRun({
         description: description.trim(), data_dir: up.data_dir, task_spec, gate_mode: gateMode,
+        research_mode: researchMode, agent_budget_usd: agentBudget ? Number(agentBudget) : null,
         labels_dir: up.labels_dir ?? undefined,
       });
       router.push(`/runs/${run.id}`);
@@ -95,6 +98,24 @@ export default function HomePage() {
             <option value="auto">auto – unattended (no human gates)</option>
           </select>
         </label>
+
+        <label className="field">
+          <span>Research</span>
+          <select data-testid="research-mode" value={researchMode}
+            onChange={(e) => setResearchMode(e.target.value as "catalog" | "agentic")}>
+            <option value="catalog">catalog – built-in candidate pipelines (offline)</option>
+            <option value="agentic">agents – a Researcher and one Engineer agent per approach write real code</option>
+          </select>
+        </label>
+        {researchMode === "agentic" && (
+          <label className="field">
+            <span>Budget per Engineer agent (USD, optional)</span>
+            <input type="number" min={0.5} step={0.5} data-testid="agent-budget" value={agentBudget}
+              onChange={(e) => setAgentBudget(e.target.value)} placeholder="split" />
+            <div className="muted small">Default: 90% of the task&apos;s API budget, split evenly. Agents pause at
+              their limit and ask you for more.</div>
+          </label>
+        )}
 
         {error && <div className="error" data-testid="form-error">{error}</div>}
         <div className="row">

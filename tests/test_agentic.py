@@ -208,7 +208,17 @@ def test_agentic_run_with_human_steering():
         a["status"] == "budget_paused" for a in api.get(f"/runs/{rid}/agents").json()), what="budget pause")
     assert api.post(f"/runs/{rid}/agents/{steer['id']}/budget", json={"budget_usd": 5}).status_code == 422
     assert api.post(f"/runs/{rid}/agents/{steer['id']}/budget", json={"budget_usd": 1000}).status_code == 422
+    bq = [q for q in api.get(f"/runs/{rid}/questions", params={"status": "open"}).json()
+          if (q["data"] or {}).get("type") == "budget"]
+    assert len(bq) == 1 and api.post(f"/runs/{rid}/questions/{bq[0]['id']}/answer",
+                                     json={"answer": "x"}).status_code == 409
+    lb = api.get(f"/runs/{rid}/leaderboard").json()
+    assert lb and {r["split"] for r in lb} == {"dev"}  # no hidden test scores while agents can be steered
+    subs = api.get(f"/runs/{rid}/agents/{steer['id']}/submissions").json()
+    assert subs[0]["dev"]["primary"] is not None and subs[0]["test_primary"] is None
     assert api.post(f"/runs/{rid}/agents/{steer['id']}/budget", json={"budget_usd": 25}).status_code == 200
+    assert not [q for q in api.get(f"/runs/{rid}/questions", params={"status": "open"}).json()
+                if (q["data"] or {}).get("type") == "budget"]
     t.join(timeout=180)
     assert not t.is_alive()
 
@@ -232,6 +242,8 @@ def test_agentic_run_with_human_steering():
     msgs = api.get(f"/runs/{rid}/agents/{steer['id']}/messages").json()
     assert [m["kind"] for m in msgs if m["direction"] == "to_agent"] == ["message", "budget"]
     assert all(m["status"] == "delivered" for m in msgs if m["direction"] == "to_agent")
+    assert {r["split"] for r in api.get(f"/runs/{rid}/leaderboard").json()} == {"test"}
+    assert api.get(f"/runs/{rid}/agents/{steer['id']}/submissions").json()[0]["test_revealed"] is True
     exps = o.db.list_experiments(rid)
     assert len(exps) == 2 and all(e.status == ExperimentStatus.succeeded for e in exps)
     assert all(e.config_json["kind"] == "code" and "dev" in e.metrics_json for e in exps)
@@ -301,3 +313,25 @@ def test_agentic_unattended_run_exports_the_best_code():
     assert "events" in json.loads(out.stdout.splitlines()[0])["output"]
     report = (o.run_dir(rid) / "run_report.md").read_text()
     assert "cand_reference" in report
+
+
+def test_scripted_demo_platform_runs_unattended(monkeypatch):
+    """The opt-in demo agents (AUTOPIPE_AGENT_PLATFORM=scripted-demo) used by the browser test and UI work."""
+    monkeypatch.setenv("AUTOPIPE_AGENT_PLATFORM", "scripted-demo")
+    monkeypatch.setenv("AUTOPIPE_DEMO_WAIT_S", "0")
+    d = EXAMPLES / "shelf_gap_detection"
+    spec = yaml.safe_load((d / "task_spec.yaml").read_text())
+    o = Orchestrator()
+    rid = o.create_run(RunCreate(description=spec["title"], data_dir=str(d / "data"), task_spec=spec, gate_mode="auto",
+                                 labels_dir=str(d / "labels"), research_mode="agentic", agent_budget_usd=2))
+    o._set_opts(rid, build_wheel=False)
+    state = o.drive(rid)
+    assert state in (RunState.completed, RunState.stopped), o.db.get_run(rid).get("error")
+    agents = {a["candidate_id"]: a for a in o.db.list_agents(rid)}
+    assert {a["platform"] for a in agents.values()} == {"scripted"}
+    assert agents["cand_demo_steerable"]["status"] == "finished"  # paused at its budget, auto mode stops it
+    qs = o.db.agent_messages(rid, direction="from_agent")
+    assert any(q["kind"] == "question" and q["answer"] == AUTO_ANSWER for q in qs)
+    assert not o.db.agent_messages(rid, direction="from_agent", status="open")
+    exps = o.db.list_experiments(rid)
+    assert {e.candidate_id for e in exps} == {"cand_demo_empty", "cand_demo_majority", "cand_demo_steerable"}

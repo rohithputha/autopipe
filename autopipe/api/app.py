@@ -178,8 +178,22 @@ def create_app(inline_worker: bool = False, orchestrator: Orchestrator | None = 
 
     @app.get("/runs/{run_id}/leaderboard")
     def lb(run_id: str) -> list[dict[str, Any]]:
-        get_run(run_id)
-        return leaderboard(o.db.list_experiments(run_id))
+        run = get_run(run_id)
+        exps = o.db.list_experiments(run_id)
+        rows = leaderboard(exps)
+        agentic = (run.get("options_json") or {}).get("research_mode") == "agentic"
+        reveal = RunState(run["state"]) in (RunState.awaiting_gate2, RunState.packaging, RunState.completed)
+        for r in rows:
+            r["split"] = "test" if agentic else "eval"
+        if agentic and not reveal:
+            # while agents can still be steered, people see the same dev scores the agents see (decision 0015)
+            dev = {e.id: (e.metrics_json or {}).get("dev") or {} for e in exps}
+            for r in rows:
+                d = dev.get(r["experiment_id"], {})
+                r.update(split="dev", primary=d.get("primary"), precision=d.get("precision"), recall=d.get("recall"),
+                         latency_per_minute_s=d.get("latency_per_minute_s"))
+            rows.sort(key=lambda r: -(r["primary"] if isinstance(r["primary"], (int, float)) else -1))
+        return rows
 
     @app.get("/runs/{run_id}/labeling")
     def labeling(run_id: str) -> dict[str, Any]:
@@ -289,6 +303,28 @@ def create_app(inline_worker: bool = False, orchestrator: Orchestrator | None = 
         get_agent(run_id, agent_id)
         return [_public_message(m) for m in o.db.agent_messages(run_id, agent_id=agent_id)]
 
+    @app.get("/runs/{run_id}/agents/{agent_id}/submissions")
+    def agent_submissions(run_id: str, agent_id: str) -> list[dict[str, Any]]:
+        """The agent's submissions with what the agent saw (dev split). Hidden test metrics are only shown once
+        the run reaches Gate 2."""
+        get_agent(run_id, agent_id)
+        st = RunState(get_run(run_id)["state"])
+        reveal = st in (RunState.awaiting_gate2, RunState.packaging, RunState.completed)
+        out = []
+        for e in o.db.list_experiments(run_id):
+            cfg = e.config_json or {}
+            if cfg.get("agent_id") != agent_id:
+                continue
+            m = e.metrics_json or {}
+            out.append({
+                "experiment_id": e.id, "submission": cfg.get("submission"), "status": e.status.value,
+                "hypothesis": cfg.get("hypothesis", ""), "notes": e.notes, "code_hash": e.code_hash,
+                "started_at": e.started_at, "finished_at": e.finished_at, "gpu_seconds": e.gpu_seconds,
+                "dev": m.get("dev"), "dev_constraint_violations": m.get("dev_constraint_violations", []),
+                "test_primary": m.get("primary") if reveal else None, "test_revealed": reveal,
+            })
+        return out
+
     @app.post("/runs/{run_id}/agents/{agent_id}/message")
     def agent_message(run_id: str, agent_id: str, body: TextBody) -> dict[str, Any]:
         a = get_agent(run_id, agent_id)
@@ -323,6 +359,12 @@ def create_app(inline_worker: bool = False, orchestrator: Orchestrator | None = 
                                      "budget first")
         mid = o.db.add_agent_message(run_id, agent_id, "to_agent", "budget", f"budget -> ${body.budget_usd:.2f}",
                                      {"budget_usd": body.budget_usd})
+        from datetime import UTC, datetime
+
+        for q in o.db.agent_messages(run_id, agent_id=agent_id, direction="from_agent", status="open"):
+            if (q["data_json"] or {}).get("type") == "budget":
+                o.db.update_agent_message(q["id"], status="answered", answer=f"Budget raised to ${body.budget_usd:.2f}",
+                                          answered_at=datetime.now(UTC))
         o.db.log(run_id, "steer", f"budget of {a['candidate_id'] or a['kind']} -> ${body.budget_usd:.2f}",
                  {"agent_id": agent_id})
         return _public_message(o.db.get_agent_message(mid))
@@ -350,6 +392,8 @@ def create_app(inline_worker: bool = False, orchestrator: Orchestrator | None = 
             raise HTTPException(404, "question not found")
         if m["status"] != "open":
             raise HTTPException(409, f"question is {m['status']}")
+        if (m["data_json"] or {}).get("type") == "budget":
+            raise HTTPException(409, "this is a budget request: raise the agent's budget instead")
         from datetime import UTC, datetime
 
         o.db.update_agent_message(qid, status="answered", answer=body.answer, answered_at=datetime.now(UTC))

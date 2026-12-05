@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
+import AgentsBoard from "@/components/AgentsBoard";
+import Decisions from "@/components/Decisions";
 import Gate1 from "@/components/Gate1";
 import Gate2 from "@/components/Gate2";
 import Leaderboard from "@/components/Leaderboard";
 import StateBadge from "@/components/StateBadge";
 import {
-  api, asText, exportUrl, fmt, Gate1Summary, LeaderboardRow, Run, RunEvent, STATE_ORDER, TERMINAL_STATES,
+  Agent, AgentMessage, api, asText, exportUrl, fmt, Gate1Summary, LeaderboardRow, Run, RunEvent, STATE_ORDER, TERMINAL_STATES,
 } from "@/lib/api";
 import { usePoll } from "@/lib/usePoll";
 
@@ -108,6 +110,8 @@ export default function RunPage() {
   const [gate1Summary, setGate1Summary] = useState<Gate1Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [questions, setQuestions] = useState<AgentMessage[]>([]);
 
   const terminal = run ? TERMINAL_STATES.includes(run.state) : false;
 
@@ -129,6 +133,15 @@ export default function RunPage() {
   }, 1500, !terminal, [id]);
 
   usePoll(async () => setRows(await api.leaderboard(id)), 3000, !terminal, [id]);
+
+  const agentic = run?.research_mode === "agentic";
+  const refreshAgents = useCallback(async () => {
+    const [a, q] = await Promise.all([api.agents(id), api.questions(id, "open")]);
+    setAgents(a);
+    setQuestions(q);
+  }, [id]);
+  usePoll(refreshAgents, 1500, agentic && !terminal, [id, agentic]);
+  usePoll(refreshAgents, 1e9, agentic && terminal, [id, agentic]);
 
   // one final refresh of the feeds once the run reaches a terminal state
   usePoll(async () => {
@@ -182,6 +195,9 @@ export default function RunPage() {
           onSubmitted={(s) => { setGate1Summary(s); refreshRun(); }} />
       )}
       {run.state === "awaiting_gate2" && <Gate2 runId={run.id} onDone={refreshRun} />}
+
+      {agentic && <Decisions runId={run.id} questions={questions} agents={agents} onChange={refreshAgents} />}
+      {agentic && <AgentsBoard run={run} agents={agents} />}
 
       <div className="grid2">
         <SpecSummary run={run} />

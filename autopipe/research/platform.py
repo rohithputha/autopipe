@@ -572,8 +572,14 @@ class ScriptedPlatform:
 
 
 def default_platform() -> AgentPlatform:
-    """Managed Agents when credentials are present and offline mode is off."""
+    """Managed Agents when credentials are present and offline mode is off. AUTOPIPE_AGENT_PLATFORM=scripted-demo
+    selects the scripted demo agents instead (not Claude; for UI work and the browser test)."""
     from autopipe.registry import _anthropic_credentials
+
+    if os.environ.get("AUTOPIPE_AGENT_PLATFORM") == "scripted-demo":
+        from autopipe.research.demo import demo_platform
+
+        return demo_platform()
 
     if os.environ.get("AUTOPIPE_OFFLINE") == "1" or not _anthropic_credentials():
         raise RuntimeError("agentic research needs Claude credentials (ANTHROPIC_API_KEY) and AUTOPIPE_OFFLINE unset")

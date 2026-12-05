@@ -300,6 +300,7 @@ class AgenticResearch:
             over.set()
             ctl.join(timeout=10)
         self._sync_usage()
+        self._expire_questions()
         if result is None:
             self.db.update_agent(aid, status="failed")
             raise RuntimeError(f"researcher ended without an accepted submission ({status})")
@@ -328,7 +329,12 @@ class AgenticResearch:
         for t in list(self.threads.values()):
             t.join(timeout=30)
         self._sync_usage()
+        self._expire_questions()
         return self.stop_reason or "all engineers finished"
+
+    def _expire_questions(self) -> None:
+        for m in self.db.agent_messages(self.run_id, direction="from_agent", status="open"):
+            self.db.update_agent_message(m["id"], status="expired", answer="The agent stopped before an answer.")
 
     def _start_engineer(self, aid: str, cand: Candidate, files: dict[str, Path], labels: list[dict], dev: EvalSet,
                         test: EvalSet, train_pool: list[str]) -> None:

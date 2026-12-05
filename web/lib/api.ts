@@ -50,6 +50,8 @@ export interface Run {
   eval_summary: { n_items?: number; n_reviewed?: number; agreement?: number } | null;
   stop_reason: string | null;
   has_export: boolean;
+  research_mode?: "catalog" | "agentic";
+  split?: { dev_items: number; test_items: number; overlap: boolean } | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -74,6 +76,7 @@ export interface LeaderboardRow {
   notes?: string;
   hypothesis?: string;
   parent_id?: string | null;
+  split?: "eval" | "dev" | "test";
 }
 
 export interface LabelingTask {
@@ -119,6 +122,64 @@ export interface Gate2Info {
   notes: string[];
 }
 
+export type AgentStatus =
+  "starting" | "running" | "waiting_human" | "budget_paused" | "finished" | "failed" | "stopped";
+
+export interface Agent {
+  id: string;
+  candidate_id: string;
+  kind: "researcher" | "engineer";
+  platform: string;
+  session_id: string | null;
+  status: AgentStatus;
+  budget_usd: number;
+  cost_usd: number;
+  submissions: number;
+  best_dev: number | null;
+  trace_url: string | null;
+  last_message: string | null;
+  open_questions: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface AgentMessage {
+  id: number;
+  agent_id: string;
+  direction: "to_agent" | "from_agent";
+  kind: "message" | "interrupt" | "budget" | "question" | "note";
+  text: string;
+  answer: string | null;
+  status: "pending" | "delivered" | "failed" | "open" | "answered" | "expired";
+  data: { type?: string; context?: string | null; options?: string[] | null; budget_usd?: number } | null;
+  ts: string;
+  answered_at: string | null;
+  candidate_id?: string;
+  agent_kind?: string;
+}
+
+export interface Submission {
+  experiment_id: string;
+  submission: number;
+  status: string;
+  hypothesis: string;
+  notes: string;
+  code_hash: string;
+  started_at: string | null;
+  finished_at: string | null;
+  gpu_seconds: number;
+  dev: Record<string, number> | null;
+  dev_constraint_violations: string[];
+  test_primary: number | null;
+  test_revealed: boolean;
+}
+
+/** Timestamps from the API may lack a zone (SQLite): treat those as UTC. */
+export function parseTs(ts: string | null | undefined): Date | null {
+  if (!ts) return null;
+  return new Date(ts.endsWith("Z") || /[+-]\d\d:?\d\d$/.test(ts) ? ts : ts + "Z");
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -149,7 +210,8 @@ export const api = {
       "/uploads", { method: "POST", body: fd });
   },
   createRun(body: { description: string; data_dir: string; task_spec?: Record<string, unknown>;
-    gate_mode: "human" | "auto"; labels_dir?: string | null }) {
+    gate_mode: "human" | "auto"; labels_dir?: string | null; research_mode?: "catalog" | "agentic";
+    agent_budget_usd?: number | null }) {
     return req<Run>("/runs", json(body));
   },
   listRuns: () => req<RunListItem[]>("/runs"),
@@ -164,6 +226,19 @@ export const api = {
     req<Run>(`/runs/${id}/gate2`, json({ approve, note, experiment_id })),
   stop: (id: string) => req<Run>(`/runs/${id}/stop`, { method: "POST" }),
   report: (id: string) => req<string>(`/runs/${id}/report`),
+  agents: (id: string) => req<Agent[]>(`/runs/${id}/agents`),
+  agentMessages: (id: string, agent: string) => req<AgentMessage[]>(`/runs/${id}/agents/${agent}/messages`),
+  agentSubmissions: (id: string, agent: string) => req<Submission[]>(`/runs/${id}/agents/${agent}/submissions`),
+  sendMessage: (id: string, agent: string, text: string) =>
+    req<AgentMessage>(`/runs/${id}/agents/${agent}/message`, json({ text })),
+  interrupt: (id: string, agent: string) =>
+    req<AgentMessage>(`/runs/${id}/agents/${agent}/interrupt`, { method: "POST" }),
+  raiseBudget: (id: string, agent: string, budget_usd: number) =>
+    req<AgentMessage>(`/runs/${id}/agents/${agent}/budget`, json({ budget_usd })),
+  questions: (id: string, status?: string) =>
+    req<AgentMessage[]>(`/runs/${id}/questions${status ? `?status=${status}` : ""}`),
+  answer: (id: string, qid: number, answer: string) =>
+    req<AgentMessage>(`/runs/${id}/questions/${qid}/answer`, json({ answer })),
 };
 
 export const exportUrl = (id: string) => `${API_URL}/runs/${id}/export`;

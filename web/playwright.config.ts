@@ -43,7 +43,8 @@ export default defineConfig({
       command: `autopipe api --worker --port ${API_PORT}`,
       cwd: REPO,
       url: `${API_URL}/health`,
-      env: { AUTOPIPE_HOME: process.env.AUTOPIPE_E2E_HOME!, AUTOPIPE_OFFLINE: "1" },
+      // scripted demo agents (not Claude) back the agentic-mode test; catalog runs are unaffected
+      env: { AUTOPIPE_HOME: process.env.AUTOPIPE_E2E_HOME!, AUTOPIPE_OFFLINE: "1", AUTOPIPE_AGENT_PLATFORM: "scripted-demo" },
       reuseExistingServer: false,
       timeout: 60_000,
       stdout: "ignore",

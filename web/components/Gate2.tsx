@@ -5,8 +5,11 @@ import { api, Experiment, fmt, Gate2Info, mediaUrl } from "@/lib/api";
 
 const SHOWN = ["primary", "precision", "recall", "latency_per_minute_s", "latency_p95_ms", "api_usd", "n_items", "n_errors"];
 
+/** Scalar metrics only: agent-written candidates also carry dev metrics (nested) and a snapshot path. */
 function metricKeys(w: Experiment | null, b: Experiment | null): string[] {
-  const all = new Set([...Object.keys(w?.metrics_json ?? {}), ...Object.keys(b?.metrics_json ?? {})]);
+  const scalar = (e: Experiment | null) => Object.entries(e?.metrics_json ?? {})
+    .filter(([, v]) => typeof v === "number").map(([k]) => k);
+  const all = new Set([...scalar(w), ...scalar(b)]);
   return [...SHOWN.filter((k) => all.has(k)), ...[...all].filter((k) => !SHOWN.includes(k)).sort()];
 }
 
@@ -59,6 +62,11 @@ export default function Gate2({ runId, onDone }: { runId: string; onDone: () => 
               <td className="num">{fmt(baseline?.metrics_json?.[k])}</td>
             </tr>
           ))}
+          {(winner?.metrics_json as Record<string, unknown> | null)?.dev != null && (
+            <tr data-testid="gate2-dev-row"><td>dev split primary <span className="muted small">(what the agent saw)</span></td>
+              <td className="num">{fmt(((winner?.metrics_json as Record<string, unknown>).dev as Record<string, number>)?.primary)}</td>
+              <td className="num">{fmt(((baseline?.metrics_json as Record<string, unknown> | null)?.dev as Record<string, number> | undefined)?.primary)}</td></tr>
+          )}
           <tr><td>GPU seconds</td><td className="num">{fmt(winner?.gpu_seconds, 1)}</td><td className="num">{fmt(baseline?.gpu_seconds, 1)}</td></tr>
         </tbody>
       </table>

@@ -67,7 +67,7 @@ the agents never see. The winning code is exported with a small HTTP server and 
 autopipe new --description "..." --data ./data --research agentic --agent-budget-usd 15 --drive
 ```
 
-Humans steer through the API (and, later, the UI; see `docs/design/interaction/`):
+Humans steer from the web UI (run page: "Waiting for you" inbox and agents board; one thread page per agent) or the API. The UI follows the "decisions + threads" part of `docs/design/interaction/`:
 
 | | |
 |---|---|

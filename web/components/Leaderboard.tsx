@@ -8,6 +8,11 @@ export default function Leaderboard({ rows, winnerId, metric }: {
   return (
     <div className="panel" data-testid="leaderboard">
       <h2>Leaderboard {metric && <span className="muted small">(primary: {metric})</span>}</h2>
+      {rows?.[0]?.split === "dev" && (
+        <p className="muted small" data-testid="leaderboard-dev-note" style={{ marginTop: -6 }}>
+          Dev-split scores, the same ones the agents see. Hidden test scores are shown at Gate 2.</p>)}
+      {rows?.[0]?.split === "test" && (
+        <p className="muted small" style={{ marginTop: -6 }}>Hidden test-split scores (the agents never saw these).</p>)}
       {!rows || rows.length === 0 ? (
         <p className="muted">No experiments yet.</p>
       ) : (
