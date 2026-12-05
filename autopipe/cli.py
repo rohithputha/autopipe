@@ -168,7 +168,8 @@ def cmd_new(a: argparse.Namespace) -> int:
     o = _orch()
     rid = o.create_run(RunCreate(description=a.description, data_dir=a.data, task_spec=spec, gate_mode=a.gate_mode,
                                  labels_dir=a.labels, max_rounds=a.max_rounds, parallelism=a.parallelism,
-                                 backend=a.backend))
+                                 backend=a.backend, research_mode=a.research,
+                                 agent_budget_usd=a.agent_budget_usd, max_submissions=a.max_submissions))
     print(rid)
     if a.drive:
         state = o.drive(rid)
@@ -327,6 +328,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--max-rounds", type=int, default=2)
     s.add_argument("--parallelism", type=int, default=2)
     s.add_argument("--backend", default="local", choices=["local", "docker"])
+    s.add_argument("--research", default="catalog", choices=["catalog", "agentic"],
+                   help="agentic: Claude Managed Agents research and write the candidates (needs credentials)")
+    s.add_argument("--agent-budget-usd", type=float, help="hard spend limit per Engineer session")
+    s.add_argument("--max-submissions", type=int, default=8, help="per Engineer")
     s.add_argument("--drive", action="store_true", help="advance the run now (until a gate or the end)")
     s.set_defaults(fn=cmd_new)
 

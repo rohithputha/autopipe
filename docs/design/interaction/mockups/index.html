@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoPipe · Interaction mockups</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  .wrapi { max-width: 980px; margin: 0 auto; padding: 48px 24px 64px; }
+  .lead { font-size: 15px; color: var(--text-2); max-width: 680px; margin-top: 10px; line-height: 1.6; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px; }
+  .mcard { display: block; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; color: var(--text); box-shadow: var(--shadow); transition: .15s; }
+  .mcard:hover { text-decoration: none; border-color: var(--line-strong); box-shadow: var(--shadow-lg); }
+  .mcard.rec { grid-column: 1 / -1; border-color: #c9d3f6; background: linear-gradient(180deg, #f7f9ff, #fff); }
+  .mcard h2 { margin-top: 8px; font-size: 18px; }
+  .mcard p { color: var(--text-2); margin-top: 6px; }
+  .mcard .screens { font-size: 12px; color: var(--text-3); margin-top: 10px; }
+  .letter { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="wrapi">
+  <div class="row"><div class="logo">A</div><b>AutoPipe</b><span class="faint">· interaction design exploration · December 2026</span></div>
+  <h1 style="font-size:30px;margin-top:20px">How humans and long-running agents work together</h1>
+  <p class="lead">Static, clickable mockups for the <code>forklift_proximity</code> example: warehouse CCTV, alert when a forklift is within 2 m of a pedestrian, five candidates (VLM baseline, YOLO + homography, distilled RT-DETR, motion-gate VLM, pose + footprint), event F1, $120 / 20 GPU-h budget. Each file has a dark bar on top to jump between its screens; most buttons also navigate. The reasoning is in <a href="../README.md">README.md</a>.</p>
+
+  <div class="cards">
+    <a class="mcard rec" href="recommended.html">
+      <div class="row"><span class="letter">Recommended</span><span class="pill accent">hybrid</span></div>
+      <h2>Brief + Decisions + Threads</h2>
+      <p>Decision-inbox contract (nothing reaches you unless it needs you; every ask has a default and a deadline), notebook-grade evidence on every card, per-agent threads for steering with interpretation receipts, and structured gates with a blind spot-check.</p>
+      <div class="screens">10 screens: intake conversation + spec · Gate 1 labeling · plan review · run brief · agent thread + steering · agent question · budget request · Gate 2 blind check · Gate 2 evidence · production feedback</div>
+    </a>
+    <a class="mcard" href="mission-control.html">
+      <span class="letter">Model A</span>
+      <h2>Mission Control</h2>
+      <p>A live, dense console: one lane per agent with activity, F1 trend and spend; a drawer to steer any agent mid-run; a flight plan with a GPU schedule; side-by-side compare for Gate 2.</p>
+      <div class="screens">4 screens: live board · steer drawer · flight plan · compare</div>
+    </a>
+    <a class="mcard" href="lab-notebook.html">
+      <span class="letter">Model B</span>
+      <h2>Lab Notebook</h2>
+      <p>The run as a shared document written by agents and humans: hypothesis → result entries with figures, daily digests, an unread marker, and steering by margin notes anchored to evidence.</p>
+      <div class="screens">3 screens: today's page · plan with suggested edits · Gate 1 low agreement → spec revision</div>
+    </a>
+    <a class="mcard" href="decision-inbox.html">
+      <span class="letter">Model C</span>
+      <h2>Decision Inbox</h2>
+      <p>Only decisions reach people, routed by role: budget cards for the ML lead, site questions for the safety manager, phone-first answers, and a daily digest instead of a live view.</p>
+      <div class="screens">4 screens: ML lead inbox · domain expert inbox · mobile push / Gate 1 / answer · daily digest</div>
+    </a>
+  </div>
+  <p class="small faint mt-24">Self-contained HTML + CSS + a little vanilla JS (<code>assets/</code>). No build step, no network. Video frames are drawn as SVG stand-ins, not real footage. Screenshots: <a href="../screenshots/">../screenshots/</a>.</p>
+</div>
+</body>
+</html>

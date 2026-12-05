@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoPipe · Model A: Mission Control</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  /* Mission Control uses a dark console theme to signal "live" */
+  body.mc { --bg: #0f1012; --surface: #17181b; --surface-2: #1c1d21; --sunken: #23252a; --line: #2a2c31; --line-strong: #3a3d44;
+    --text: #e9e8e4; --text-2: #a9a8a2; --text-3: #75746f; --accent: #6d8cff; --accent-soft: #1f2640; --accent-ink: #9fb3ff;
+    --good-soft: #13301b; --good: #4fd36a; --warn-soft: #3a2c0d; --warn: #f2b84b; --bad-soft: #3a1514; --bad: #ff6b63;
+    --info-soft: #14253b; --info: #79b2f2; --violet-soft: #251d3d; --violet: #b49cff; --shadow: none; }
+  body.mc .btn { background: #202226; border-color: #34363c; color: var(--text); }
+  body.mc .btn:hover { background: #2a2c31; }
+  body.mc .btn.primary { background: #4f6ff0; border-color: #4f6ff0; }
+  body.mc .prov.real { background: #13301b; color: #6fe08a; } body.mc .prov.api { background: #1f2640; color: #9fb3ff; }
+  body.mc .kbd { background: #202226; border-color: #3a3d44; }
+  body.mc .field, body.mc .composer { background: #121316; border-color: #34363c; }
+  body.mc .callout.warn { background: #2f240b; border-color: #5a4515; color: #f6cf7f; }
+  body.mc .callout.violet { background: #221b38; border-color: #3d3166; color: #cbbcff; }
+  body.mc .callout.bad { background: #2f1312; border-color: #5c2523; color: #ff9d97; }
+  body.mc table.t th { background: var(--surface-2); }
+  .topbar { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .kpis > div { background: var(--surface); padding: 12px 16px; }
+  .kpis .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kpis .l { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; }
+  .wrapm { padding: 18px 24px 40px; }
+  .lane { display: grid; grid-template-columns: 220px minmax(0, 1fr) 140px 70px 150px 120px; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .lane:last-child { border-bottom: 0; }
+  .lane.head { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); padding-top: 8px; padding-bottom: 8px; background: var(--surface-2); }
+  .lane.sel { background: #1d2233; box-shadow: inset 3px 0 0 var(--accent); }
+  .lane .act { font-family: var(--mono); font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px rgba(79,211,106,.18); display: inline-block; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(79,211,106,0); } }
+  .icons { display: flex; gap: 4px; justify-content: flex-end; }
+  .icons button { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-2); cursor: pointer; font-size: 12px; }
+  .icons button:hover { background: var(--sunken); color: var(--text); }
+  .banner { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 8px; font-size: 13px; }
+  .ticker { font-family: var(--mono); font-size: 11.5px; color: var(--text-2); }
+  .ticker div { padding: 5px 0; border-bottom: 1px dashed var(--line); display: grid; grid-template-columns: 70px 40px 1fr; gap: 10px; }
+  .drawer { display: none; position: fixed; top: 36px; right: 0; bottom: 0; width: 480px; background: #141518; border-left: 1px solid var(--line-strong); box-shadow: -20px 0 40px rgba(0,0,0,.4); z-index: 20; overflow: auto; }
+  body[data-state="steer"] .drawer { display: block; }
+  body[data-state="steer"] .boardwrap { opacity: .55; }
+  .tx { font-family: var(--mono); font-size: 11.5px; line-height: 1.55; }
+  .tx .tool { color: #9fb3ff; } .tx .out { color: var(--text-3); } .tx .think { color: var(--text-2); font-family: var(--font); font-size: 12.5px; font-style: italic; }
+  .tx > div { padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips span { font-size: 11.5px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 9px; color: var(--text-2); cursor: pointer; }
+  .gantt { position: relative; }
+  .gantt .rowg { display: grid; grid-template-columns: 90px 1fr; align-items: center; height: 34px; border-bottom: 1px solid var(--line); }
+  .gantt .track { position: relative; height: 100%; }
+  .gantt .bar { position: absolute; top: 7px; height: 20px; border-radius: 4px; font-size: 11px; color: #111; padding: 2px 7px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+  .gantt .axis { display: grid; grid-template-columns: 90px 1fr; font-size: 10.5px; color: var(--text-3); }
+  .gantt .axis div:last-child { display: flex; justify-content: space-between; }
+  .tl { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: center; font-size: 11.5px; margin-top: 6px; }
+  .tl .trk { position: relative; height: 16px; background: var(--sunken); border-radius: 4px; }
+  .tl .trk i { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; }
+</style>
+</head>
+<body class="mc">
+<div class="mockbar"><a href="index.html">← All mockups</a><span class="title">Model A · Mission Control</span><div class="tabs"></div></div>
+
+<!-- ============ BOARD (+ STEER DRAWER) ============ -->
+<section class="screen" data-screen="board steer" data-title="1 Live board|2 Steer an agent (drawer)">
+  <div class="boardwrap">
+  <div class="topbar"><div class="logo">A</div><b>Dock B forklift</b><span class="pill info"><span class="live"></span>&nbsp;running · hour 7:02</span><span class="tag">eval_v2</span><span class="spacer"></span><button class="btn sm" data-go="plan">Flight plan</button><button class="btn sm" data-go="compare">Compare</button><button class="btn sm">Broadcast…</button><button class="btn sm danger">Stop run</button></div>
+  <div class="wrapm">
+    <div class="kpis">
+      <div><div class="l">Best dev F1</div><div class="v">0.88 <span class="small delta-up">+0.04</span></div></div>
+      <div><div class="l">Baseline</div><div class="v faint">0.58</div></div>
+      <div><div class="l">API spend</div><div class="v">$63.20<span class="small faint"> / 120</span></div></div>
+      <div><div class="l">GPU hours</div><div class="v">9.1<span class="small faint"> / 20</span></div></div>
+      <div><div class="l">Agents</div><div class="v">2 <span class="small faint">running · 1 paused · 1 waiting</span></div></div>
+      <div><div class="l">Submissions</div><div class="v">19</div></div>
+    </div>
+
+    <div class="col mt-16" style="gap:8px">
+      <div class="banner callout warn"><span class="cand c2">C2</span><b>Paused at $35 ceiling</b> 23 min ago · wants +$20 for 2,800 night frames<span class="spacer"></span><button class="btn sm">Raise…</button><button class="btn sm">Stop</button></div>
+      <div class="banner callout violet"><span class="cand c1">C1</span><b>Question for Dana</b> 2 h 10 m ago · yard lane width (non-blocking)<span class="spacer"></span><button class="btn sm">Answer</button></div>
+    </div>
+
+    <div class="grid mt-16" style="grid-template-columns: minmax(0,1fr) 360px">
+      <div class="card">
+        <div class="lane head"><div>Agent</div><div>Now</div><div>Dev F1 over time</div><div class="r">Best</div><div>Session spend</div><div></div></div>
+        <div class="lane"><div class="row"><span class="cand" style="background:#55545c">R</span><div><b>Researcher</b><div class="tiny faint">idle · plan v2 approved</div></div></div><div class="act">waiting · will write digest at 15:00</div><div></div><div></div><div class="small faint">$2.80 / $5</div><div class="icons"><button title="Message">✉</button></div></div>
+        <div class="lane"><div class="row"><span class="cand c2">C2</span><div><b>Distilled RT-DETR-s</b><div class="tiny"><span class="pill warn" style="padding:0 6px">⏸ paused · budget</span></div></div></div><div class="act">snapshot saved · last: submit_candidate(#6) → dev F1 0.884</div><div><svg class="spark" data-values="0.71,0.79,0.80,0.84,0.84,0.88" data-color="#00b894" data-min="0.5" data-max="0.95" data-ref="0.75" data-w="130" data-h="28"></svg></div><div class="num strong">0.88</div><div><div class="row small"><span class="num">$35.00</span><span class="spacer"></span><span class="faint">$35</span></div><div class="meter bad"><i style="width:100%"></i></div></div><div class="icons"><button title="Message" data-go="steer">✉</button><button title="Resume">▶</button><button title="Pin">📌</button><button title="Stop">✕</button></div></div>
+        <div class="lane sel"><div class="row"><span class="cand c4">C4</span><div><b>Pose + footprint</b><div class="tiny"><span class="pill good" style="padding:0 6px"><span class="live"></span>&nbsp;training</span></div></div></div><div class="act">python train_smoother.py --epochs 10 · epoch 3/10 · val_loss 0.231</div><div><svg class="spark" data-values="0.74,0.81,0.84,0.84" data-color="#ee7fac" data-min="0.5" data-max="0.95" data-ref="0.75" data-w="130" data-h="28" data-xn="6"></svg></div><div class="num">0.84</div><div><div class="row small"><span class="num">$9.20</span><span class="spacer"></span><span class="faint">$14</span></div><div class="meter"><i style="width:66%"></i></div></div><div class="icons"><button title="Message" data-go="steer">✉</button><button title="Pause">⏸</button><button title="Pin">📌</button><button title="Stop">✕</button></div></div>
+        <div class="lane"><div class="row"><span class="cand c1">C1</span><div><b>YOLO + homography</b><div class="tiny"><span class="pill violet" style="padding:0 6px">? waiting on human · working</span></div></div></div><div class="act">bash: python eval_dev.py --cams 0,1,2 · scoring 31 clips</div><div><svg class="spark" data-values="0.69,0.77,0.81" data-color="#f47230" data-min="0.5" data-max="0.95" data-ref="0.75" data-w="130" data-h="28" data-xn="6"></svg></div><div class="num">0.81</div><div><div class="row small"><span class="num">$7.80</span><span class="spacer"></span><span class="faint">$12</span></div><div class="meter"><i style="width:65%"></i></div></div><div class="icons"><button title="Message" data-go="steer">✉</button><button title="Pause">⏸</button><button title="Pin">📌</button><button title="Stop">✕</button></div></div>
+        <div class="lane"><div class="row"><span class="cand c0">C0</span><div><b>VLM baseline</b><div class="tiny"><span class="pill" style="padding:0 6px">✓ finished</span></div></div></div><div class="act">done · 2 submissions</div><div><svg class="spark" data-values="0.52,0.58" data-color="#257de0" data-min="0.5" data-max="0.95" data-ref="0.75" data-w="130" data-h="28" data-xn="6"></svg></div><div class="num faint">0.58</div><div><div class="row small"><span class="num">$8.40</span><span class="spacer"></span><span class="faint">$9</span></div><div class="meter"><i style="width:93%"></i></div></div><div class="icons"><button title="Fork">⑂</button></div></div>
+        <div class="lane" style="opacity:.5"><div class="row"><span class="cand c3">C3</span><div><b>Motion gate → VLM</b><div class="tiny faint">dropped at plan review</div></div></div><div class="act">—</div><div></div><div></div><div></div><div class="icons"></div></div>
+      </div>
+
+      <div class="col gap-16">
+        <div class="card pad">
+          <div class="row"><h4>Dev F1 · all candidates</h4></div>
+          <svg class="spark mt-8" data-series="0.52,0.58,0.58,0.58,0.58,0.58,0.58|0.60,0.69,0.69,0.77,0.77,0.81,0.81|0.60,0.71,0.79,0.80,0.84,0.84,0.88|0.60,0.60,0.74,0.74,0.81,0.84,0.84" data-colors="#257de0|#f47230|#00b894|#ee7fac" data-min="0.5" data-max="0.95" data-ref="0.75" data-reflabel="min 0.75" data-w="326" data-h="120" data-sw="1.8"></svg>
+          <div class="row small faint"><span>h0</span><span class="spacer"></span><span>h7</span></div>
+          <div class="legend mt-8"><span><i style="background:var(--c0)"></i>C0 0.58</span><span><i style="background:var(--c1)"></i>C1 0.81</span><span><i style="background:var(--c2)"></i>C2 0.88</span><span><i style="background:var(--c4)"></i>C4 0.84</span></div>
+        </div>
+        <div class="card pad">
+          <div class="row"><h4>Live events</h4><span class="spacer"></span><span class="tiny faint">raw · 4,112 total</span></div>
+          <div class="ticker mt-8">
+            <div><span>14:15:02</span><span class="cand c4" style="width:22px;height:16px;font-size:9.5px">C4</span><span>epoch 3/10 val_loss 0.231</span></div>
+            <div><span>14:14:48</span><span class="cand c1" style="width:22px;height:16px;font-size:9.5px">C1</span><span>bash python eval_dev.py --cams 0,1,2</span></div>
+            <div><span>14:14:20</span><span class="cand c1" style="width:22px;height:16px;font-size:9.5px">C1</span><span>edit pipeline.yaml (tracker.max_age 30→45)</span></div>
+            <div><span>14:13:51</span><span class="cand c4" style="width:22px;height:16px;font-size:9.5px">C4</span><span>gpu util 94% · mem 18.2/24 GB</span></div>
+            <div><span>13:52:10</span><span class="cand c2" style="width:22px;height:16px;font-size:9.5px">C2</span><span>budget_ceiling_reached $35.00 → paused</span></div>
+            <div><span>13:52:04</span><span class="cand c2" style="width:22px;height:16px;font-size:9.5px">C2</span><span>submit_candidate #6 dev_f1=0.884</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <aside class="drawer">
+    <div class="topbar" style="position:sticky;top:0;z-index:2"><span class="cand c4">C4</span><b>Pose + footprint</b><span class="pill good"><span class="live"></span>&nbsp;training</span><span class="spacer"></span><button class="btn sm" data-go="board">✕</button></div>
+    <div style="padding:14px 18px">
+      <div class="row small"><span class="faint">Session</span><span class="tag">ses_4f2a</span><span class="faint">· 4 h 12 m · $9.20/$14 · 2.1 GPU-h</span></div>
+      <div class="row mt-8"><button class="btn sm">⏸ Pause</button><button class="btn sm">⚡ Interrupt now</button><button class="btn sm">📌 Pin</button><button class="btn sm">⑂ Fork</button><button class="btn sm danger">✕ Stop</button></div>
+      <div class="divider-label">Live transcript</div>
+      <div class="tx">
+        <div class="think">Submission #3 was over the latency limit (41 s/min). Priya's note says swap the pose model and gate it. Trying RTMPose-m.</div>
+        <div><span class="tool">bash</span> pip install mmpose==1.3.2 rtmlib<div class="out">Successfully installed rtmlib-0.0.13 mmpose-1.3.2</div></div>
+        <div><span class="tool">edit</span> pipeline/pose_gate.py <span class="out">+42 −7</span></div>
+        <div><span class="tool">bash</span> python bench_latency.py --device t4-sim --clips dev/*.mp4<div class="out">p50 11.8 s/min · p95 17.9 s/min</div></div>
+        <div><span class="tool">submit_candidate</span> hypothesis="RTMPose-m with 5 m gate keeps F1 within 1 pt at T4 latency"<div class="out">#4 dev_f1=0.842 precision=0.86 recall=0.83 · 12 failure cases attached</div></div>
+        <div class="think">F1 held. 3 of 12 failures are keypoint jitter causing a 1-frame alert. Training a small temporal smoother on keypoints.</div>
+        <div><span class="tool">bash</span> python train_smoother.py --epochs 10<div class="out">epoch 3/10 · train_loss 0.198 · val_loss 0.231 <span class="live"></span></div></div>
+      </div>
+      <div class="divider-label">Steer</div>
+      <div class="chips"><span>Try a smaller model</span><span>Focus on night clips</span><span>Explain your last result</span><span>Stop after next submission</span></div>
+      <div class="composer mt-12">
+        <div class="field edit" style="border:0;box-shadow:none;padding:0;background:transparent">Skip the smoother if it costs more than 2 s/min; we're already under the limit and I'd rather see occlusion fixes.</div>
+        <div class="row mt-12"><span class="small faint">Delivery:</span><span class="pill accent">at next step</span><span class="pill outline">interrupt now</span><span class="spacer"></span><button class="btn sm primary" data-toast="Queued · C4 will read it after epoch 3">Send</button></div>
+      </div>
+      <div class="callout warn small mt-12"><b>Design note:</b> live steering while an agent is mid-training is cheap to send and expensive to act on. Mission Control makes it easy, which is its main risk.</div>
+    </div>
+  </aside>
+</section>
+
+<!-- ============ FLIGHT PLAN ============ -->
+<section class="screen" data-screen="plan" data-title="3 Flight plan">
+  <div class="topbar"><div class="logo">A</div><b>Dock B forklift</b><span class="pill violet">plan ready · not launched</span><span class="spacer"></span><button class="btn sm">Ask Researcher to revise</button><button class="btn sm primary" data-go="board">Launch 4 agents</button></div>
+  <div class="wrapm">
+    <div class="grid" style="grid-template-columns: minmax(0,1fr) 380px">
+      <div class="card">
+        <div class="hd"><h3>Candidates</h3><span class="faint small">drag to reorder priority · click a cell to edit</span></div>
+        <table class="t">
+          <thead><tr><th>Pri</th><th>Candidate</th><th>Models</th><th class="r">Exp. F1</th><th class="r">API $</th><th class="r">GPU-h</th><th>Launch</th></tr></thead>
+          <tbody>
+            <tr><td class="faint">1</td><td><span class="cand c0">C0</span> VLM zero-shot baseline</td><td><span class="prov api">Claude</span></td><td class="r num">0.50–0.65</td><td class="r"><span class="field num">9</span></td><td class="r num">0</td><td><span class="pill good">auto</span></td></tr>
+            <tr><td class="faint">2</td><td><span class="cand c2">C2</span> RT-DETR-s distilled</td><td><span class="prov real">RT-DETR-s</span> <span class="prov real">G-DINO-L</span></td><td class="r num">0.82–0.90</td><td class="r"><span class="field edit num">35</span></td><td class="r num">8</td><td><span class="pill accent">t+0</span></td></tr>
+            <tr><td class="faint">3</td><td><span class="cand c1">C1</span> YOLO + ByteTrack + homography</td><td><span class="prov real">YOLO11-m</span></td><td class="r num">0.75–0.85</td><td class="r"><span class="field num">12</span></td><td class="r num">3</td><td><span class="pill accent">t+0</span></td></tr>
+            <tr><td class="faint">4</td><td><span class="cand c4">C4</span> Pose + footprint</td><td><span class="prov real">ViTPose-H</span> <span class="prov real">SAM 2</span></td><td class="r num">0.78–0.88</td><td class="r"><span class="field num">14</span></td><td class="r num">5</td><td><span class="pill">after C1 #1</span></td></tr>
+            <tr style="opacity:.45"><td class="faint">–</td><td><span class="cand c3">C3</span> <span class="del">Motion gate → VLM</span></td><td><span class="prov api">Claude</span></td><td class="r num">0.60–0.72</td><td class="r num">0</td><td class="r num">0</td><td><span class="pill">dropped</span></td></tr>
+          </tbody>
+        </table>
+        <div class="ft small"><span>Allocated $70 + reserve $50 = $120</span><span class="spacer"></span><span>16 of 20 GPU-h</span></div>
+      </div>
+      <div class="card pad">
+        <h4>Selected: <span class="cand c2">C2</span></h4>
+        <p class="small mt-8">Grounding DINO-L + SAM 2 auto-label ~4k training frames (never eval clips) → fine-tune RT-DETR-s → floor homography → 2 m rule.</p>
+        <p class="small muted">Sources: RT-DETR (CVPR 2024), Grounding DINO model card, Roboflow forklift set (CC BY 4.0).</p>
+        <div class="callout violet small">Budget raised $20 → $35 by you. Agent will be told why.</div>
+      </div>
+    </div>
+    <div class="card pad mt-16">
+      <div class="row"><h4>GPU schedule (2 × A10G)</h4><span class="spacer"></span><span class="small faint">projected · 24 h wall clock</span></div>
+      <div class="gantt mt-12">
+        <div class="rowg"><span class="small">gpu-0</span><div class="track"><div class="bar" style="left:0;width:36%;background:var(--c2)">C2 teacher labelling + fine-tune</div><div class="bar" style="left:37%;width:12%;background:var(--c2);opacity:.7">C2 r2</div></div></div>
+        <div class="rowg"><span class="small">gpu-1</span><div class="track"><div class="bar" style="left:0;width:14%;background:var(--c1)">C1</div><div class="bar" style="left:15%;width:22%;background:var(--c4)">C4 pose</div><div class="bar" style="left:38%;width:10%;background:var(--c1);opacity:.7">C1 r2</div></div></div>
+        <div class="rowg"><span class="small">API</span><div class="track"><div class="bar" style="left:0;width:10%;background:var(--c0)">C0</div></div></div>
+        <div class="axis mt-4"><div></div><div><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COMPARE (GATE 2) ============ -->
+<section class="screen" data-screen="compare" data-title="4 Compare (Gate 2)">
+  <div class="topbar"><div class="logo">A</div><b>Dock B forklift</b><span class="pill good">stop rule met</span><span class="spacer"></span><button class="btn sm">Reject</button><button class="btn sm primary" data-toast="Exporting Docker image + API + report">Approve C2 &amp; export</button></div>
+  <div class="wrapm">
+    <div class="grid" style="grid-template-columns: 1fr 1fr">
+      <div class="card pad">
+        <div class="row"><span class="cand c2">C2</span><b>Winner · RT-DETR-s #7</b><span class="spacer"></span><span class="v strong" style="font-size:20px">0.86</span><span class="faint small">test F1</span></div>
+        <div class="frame mt-12" data-scene="night" data-seed="44" data-cam="cam2" data-ts="test · 02:13:40" data-dist="1.4" data-alert data-px=".56"></div>
+      </div>
+      <div class="card pad">
+        <div class="row"><span class="cand c0">C0</span><b>Baseline · VLM zero-shot</b><span class="spacer"></span><span class="v strong faint" style="font-size:20px">0.55</span><span class="faint small">test F1</span></div>
+        <div class="frame mt-12" data-scene="night" data-seed="44" data-cam="cam2" data-ts="test · 02:13:40" data-boxes="none" data-px=".56"></div>
+      </div>
+    </div>
+    <div class="card pad mt-16">
+      <div class="row"><h4>Synchronised timeline · test clip cam2_031 (10 min)</h4><span class="spacer"></span><span class="small faint">▶ 02:13:40 · J/K to step events</span></div>
+      <div class="tl"><span class="faint">Truth</span><div class="trk"><i style="left:8%;width:3%;background:#4fd36a"></i><i style="left:31%;width:5%;background:#4fd36a"></i><i style="left:62%;width:2%;background:#4fd36a"></i><i style="left:80%;width:4%;background:#4fd36a"></i></div></div>
+      <div class="tl"><span class="faint">C2</span><div class="trk"><i style="left:8%;width:3.2%;background:var(--c2)"></i><i style="left:31.5%;width:4.5%;background:var(--c2)"></i><i style="left:80%;width:3.6%;background:var(--c2)"></i><i style="left:45%;width:1%;background:var(--c2)"></i></div></div>
+      <div class="tl"><span class="faint">C0</span><div class="trk"><i style="left:9%;width:1.5%;background:var(--c0)"></i><i style="left:52%;width:6%;background:var(--c0)"></i><i style="left:70%;width:2%;background:var(--c0)"></i></div></div>
+    </div>
+    <div class="card mt-16">
+      <table class="t"><thead><tr><th>Metric (test, 24 clips)</th><th class="r">C2</th><th class="r">C0</th><th class="r">C4</th><th class="r">C1</th></tr></thead><tbody>
+        <tr><td>Event F1 @ IoU 0.5</td><td class="r num strong">0.86</td><td class="r num">0.55</td><td class="r num">0.83</td><td class="r num">0.79</td></tr>
+        <tr><td>Precision / recall</td><td class="r num">0.89 / 0.83</td><td class="r num">0.51 / 0.60</td><td class="r num">0.85 / 0.81</td><td class="r num">0.82 / 0.76</td></tr>
+        <tr><td>p95 latency, s per min (T4)</td><td class="r num">9.2</td><td class="r num">48.0</td><td class="r num">17.9</td><td class="r num">6.1</td></tr>
+        <tr><td>Cost per video-hour</td><td class="r num">$0.07</td><td class="r num">$0.41</td><td class="r num">$0.06</td><td class="r num">$0.04</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</section>
+
+<script src="assets/mock.js"></script>
+</body>
+</html>

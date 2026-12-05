@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoPipe · Model B: Lab Notebook</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  body { background: #fbfaf7; }
+  .nb { display: grid; grid-template-columns: 230px minmax(0, 760px) 300px; gap: 0 32px; justify-content: center; padding: 24px 24px 80px; }
+  .toc { position: sticky; top: 60px; align-self: start; font-size: 12.5px; }
+  .toc a { display: block; color: var(--text-2); padding: 3px 0; }
+  .toc .day { margin-top: 14px; font-weight: 600; color: var(--text); }
+  .toc .f { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .doc h1 { font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: 30px; font-weight: 600; letter-spacing: -0.01em; }
+  .doc h2 { font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: 21px; font-weight: 600; margin: 28px 0 8px; }
+  .doc p, .doc li { font-size: 14.5px; line-height: 1.65; }
+  .digest { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-top: 16px; }
+  .digest ul { margin: 6px 0 0; padding-left: 18px; }
+  .ent { position: relative; padding: 14px 0 16px; border-top: 1px solid var(--line); }
+  .ent .meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--text-3); margin-bottom: 6px; }
+  .ent .meta b { color: var(--text); font-weight: 600; }
+  .kind { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 1px 6px; border-radius: 4px; }
+  .kind.exp { background: #e7f5ef; color: #08694f; } .kind.q { background: var(--violet-soft); color: var(--violet); } .kind.dec { background: var(--accent-soft); color: var(--accent-ink); }
+  .kind.note { background: #fff1d6; color: #8a5a00; } .kind.sys { background: var(--sunken); color: var(--text-2); }
+  .anch { background: #fff3c4; border-bottom: 2px solid #f0c23b; padding: 0 1px; }
+  .hyp { border-left: 3px solid var(--line-strong); padding: 2px 0 2px 12px; margin: 8px 0; color: var(--text-2); font-style: italic; }
+  .figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .figcap { font-size: 11.5px; color: var(--text-3); margin-top: 3px; }
+  .margin { position: relative; }
+  .mnote { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; box-shadow: var(--shadow); margin-bottom: 12px; }
+  .mnote.active { border-color: #f0c23b; box-shadow: 0 0 0 3px rgba(240,194,59,.18); }
+  .mnote .r { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+  .unread { display: flex; align-items: center; gap: 10px; color: var(--accent-ink); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin: 8px 0; }
+  .unread::after { content: ""; flex: 1; height: 2px; background: var(--accent); opacity: .5; }
+  .metric-line { display: flex; gap: 14px; font-size: 13px; margin-top: 6px; flex-wrap: wrap; }
+  .tc-ins { background: #e3f4e6; color: #0b5d18; text-decoration: none; border-bottom: 1px solid #8fd19e; }
+  .tc-del { background: #fbe4e2; color: #8a221d; text-decoration: line-through; }
+  .spacer-m { height: 210px; }
+</style>
+</head>
+<body>
+<div class="mockbar"><a href="index.html">← All mockups</a><span class="title">Model B · Lab Notebook</span><div class="tabs"></div></div>
+
+<!-- ============ TODAY'S PAGE ============ -->
+<section class="screen" data-screen="today" data-title="1 Today's page">
+<div class="nb">
+  <nav class="toc">
+    <div class="row"><div class="logo">A</div><b>Dock B forklift</b></div>
+    <div class="f"><span class="pill accent">All</span><span class="pill outline">C1</span><span class="pill outline">C2</span><span class="pill outline">C4</span><span class="pill outline">Humans</span><span class="pill outline">Questions</span></div>
+    <div class="day">Mon Nov 17</div>
+    <a href="#" data-go="gate1">Intake &amp; data profile</a>
+    <a href="#" data-go="gate1">Gate 1 v1 · 71% · spec revised</a>
+    <a href="#" data-go="gate1">Gate 1 v2 · 87% · eval frozen</a>
+    <a href="#" data-go="plan">Research plan (edited)</a>
+    <div class="day">Tue Nov 18 · today</div>
+    <a href="#">Digest</a>
+    <a href="#">C4 #3 · pose keypoints</a>
+    <a href="#">C1 asks: yard lane width</a>
+    <a href="#">C4 #4 · latency fixed</a>
+    <a href="#">C2 #6 · night frames · paused</a>
+    <div class="mt-16 small faint">47 entries · 12 by humans</div>
+  </nav>
+
+  <article class="doc">
+    <div class="small faint">Notebook · run <span class="tag">run_01JD8Q</span> · eval <span class="tag">v2</span></div>
+    <h1 class="mt-4">Tuesday, November 18</h1>
+    <div class="digest">
+      <div class="row"><span class="kind sys">Digest</span><span class="small faint">written by the Researcher at 14:15 from 7 submissions and 4 notes</span></div>
+      <ul class="mt-8">
+        <li>Best dev F1 <b>0.84 → 0.88</b>, from <span class="cand c2">C2</span> adding IR night frames to training. Night is still the weakest slice.</li>
+        <li><span class="cand c4">C4</span> fixed its latency problem after Priya's note; F1 unchanged.</li>
+        <li><span class="cand c1">C1</span> needs the yard lane width from Dana; working on other cameras meanwhile.</li>
+        <li><span class="cand c2">C2</span> stopped at its $35 ceiling and asks for $20 more (decision below).</li>
+      </ul>
+    </div>
+
+    <div class="ent" style="margin-top:18px">
+      <div class="meta"><span class="kind note">Note</span><span class="avatar dana sm">DO</span><b>Dana Ortiz</b><span>10:15 · to all Engineers</span></div>
+      <p>Heads-up: cam2's lights were off 00:00–06:00 on Nov 12–14 during the LED retrofit. Those clips aren't what the aisle normally looks like at night.</p>
+      <div class="small muted">↳ <span class="cand c1">C1</span> <span class="cand c2">C2</span> <span class="cand c4">C4</span> acknowledged: "excluding from training data; eval is frozen, so the 3 affected eval clips stay."</div>
+    </div>
+
+    <div class="ent">
+      <div class="meta"><span class="kind exp">Experiment</span><span class="cand c4">C4</span><b>Submission #3</b><span>10:48 · 1 h 40 m · $2.10</span></div>
+      <div class="hyp">Hypothesis: using ankle keypoints instead of box bottoms fixes distance errors when a person's lower body is behind a pallet.</div>
+      <p>It worked for accuracy. Occlusion misses dropped from 9 to 4 and F1 went from 0.81 to 0.84. <span class="anch">But ViTPose-H costs 41 s per minute of video on a T4, over the 30 s limit.</span> Next I'd try a lighter pose model.</p>
+      <div class="metric-line"><span>dev F1 <b>0.84</b> <span class="delta-up">+3.0</span></span><span>precision 0.86</span><span>recall 0.82</span><span class="delta-down">p95 41 s/min ✕</span></div>
+      <div class="figs">
+        <div><div class="frame" data-scene="day" data-seed="3" data-cam="cam0" data-ts="11-17 15:20:04" data-dist="1.8" data-alert data-occl data-px=".6"></div><div class="figcap">Fig 1. Fixed: feet behind pallet, 1.8 m.</div></div>
+        <div><div class="frame" data-scene="day" data-seed="11" data-cam="cam1" data-ts="11-16 09:41:55" data-dist="2.4" data-px=".7"></div><div class="figcap">Fig 2. Correct non-alert at 2.4 m.</div></div>
+        <div><div class="frame" data-scene="night" data-seed="5" data-cam="cam2" data-ts="11-15 04:12:30" data-dist="1.2" data-alert data-px=".52"></div><div class="figcap">Fig 3. Still missed in dev: IR, motion blur.</div></div>
+      </div>
+      <div class="row small mt-8"><span class="prov real">ViTPose-H</span><span class="prov real">SAM 2-S</span><span class="tag">7ac1e90</span><a href="#">diff</a><a href="#">all 12 failure cases</a></div>
+    </div>
+
+    <div class="unread">New since you last looked · 11:40</div>
+
+    <div class="ent">
+      <div class="meta"><span class="kind q">Question</span><span class="cand c1">C1</span><b>Engineer asks Dana</b><span>12:05 · non-blocking · default in 1 h 50 m</span></div>
+      <p>cam3 (yard) has no calibration. Is the yellow lane 3.5 m wide? If unknown, I'll exclude cam3 from the 2 m rule and report the gap.</p>
+      <div class="q"><span class="opt">3.5 m</span><span class="opt">Other width…</span><span class="opt">Exclude cam3 <span class="faint">default</span></span><span class="opt">Upload calibration</span></div>
+    </div>
+
+    <div class="ent">
+      <div class="meta"><span class="kind exp">Experiment</span><span class="cand c4">C4</span><b>Submission #4</b><span>12:40 · responds to Priya's note</span></div>
+      <div class="hyp">Hypothesis: RTMPose-m, run only when a forklift is within ~5 m, keeps F1 within 1 pt at T4 latency.</div>
+      <p>Confirmed. F1 0.84 (unchanged), p95 41 → 18 s per minute, $0.06 per video-hour. Three remaining false alarms come from keypoint jitter; I'm training a small smoother next.</p>
+      <div class="metric-line"><span>dev F1 <b>0.84</b> ±0</span><span class="delta-up">p95 18 s/min ✓</span><span>cost $0.06 / video-h</span></div>
+    </div>
+
+    <div class="ent">
+      <div class="meta"><span class="kind exp">Experiment</span><span class="cand c2">C2</span><b>Submission #6</b><span>13:52 · 2 h 05 m · $9.40</span></div>
+      <div class="hyp">Hypothesis: most remaining misses are at night because the teacher-labelled training set is 88% daytime. Adding IR frames will lift night recall.</div>
+      <p>Night recall 0.71 → 0.83; overall F1 <b>0.84 → 0.88</b>, now the best on the board. Remaining errors cluster into racking occlusion (11) and wet-floor reflections at cam3 (4).</p>
+      <div class="metric-line"><span>dev F1 <b>0.88</b> <span class="delta-up">+4.1</span></span><span>night recall 0.83</span><span>day recall 0.92</span></div>
+    </div>
+
+    <div class="ent">
+      <div class="meta"><span class="kind dec">Decision needed</span><span class="cand c2">C2</span><b>Budget ceiling reached</b><span>13:52 · paused, not killed</span></div>
+      <p>I've spent my $35 ($24.80 teacher labelling, $10.20 reasoning). I'd like <b>$20 more</b> to teacher-label 2,800 night frames; I expect +2 to +4 pts. If the first half gives &lt; 1 pt I'll stop.</p>
+      <div class="row"><button class="btn primary sm">Raise to $55</button><button class="btn sm">Raise to $45</button><button class="btn sm">Stop, keep #6</button><span class="small faint">Priya · default: stop in 12 h</span></div>
+    </div>
+  </article>
+
+  <aside class="margin">
+    <div class="spacer-m"></div>
+    <div style="height:300px"></div>
+    <div class="mnote active">
+      <div class="row"><span class="avatar priya sm">PR</span><b>Priya</b><span class="faint small">11:02 · on #3</span></div>
+      <p class="mt-4" style="margin-bottom:0">ViTPose-H won't fit. Try RTMPose-m and only run pose when a forklift is within 5 m.</p>
+      <div class="r"><div class="row"><span class="avatar agent sm">E4</span><b>C4</b><span class="faint small">11:10</span></div>
+        <p class="mt-4" style="margin-bottom:0">Will do: swap to RTMPose-m and gate on a coarse 5 m homography estimate. Detector, segmenter, eval and the 2 m rule unchanged.</p>
+        <div class="small mt-4" style="color:var(--good)">✓ acted on in #4</div></div>
+    </div>
+    <div class="mnote" style="margin-top:90px">
+      <div class="row"><span class="avatar dana sm">DO</span><b>Dana</b><span class="faint small">12:30 · on C1 question</span></div>
+      <p class="mt-4" style="margin-bottom:0">They're 3.0 m. CAD drawing tomorrow.</p>
+    </div>
+    <div class="mnote" style="margin-top:340px">
+      <div class="row"><span class="avatar priya sm">PR</span><b>Priya</b><span class="faint small">draft</span></div>
+      <div class="field mt-8 small">Racking occlusion is the bigger bucket (11). Is night still the best use of the money?</div>
+      <div class="row mt-8"><span class="spacer"></span><button class="btn sm primary">Note to C2</button></div>
+    </div>
+  </aside>
+</div>
+</section>
+
+<!-- ============ PLAN AS A DOCUMENT ============ -->
+<section class="screen" data-screen="plan" data-title="2 Plan as a document">
+<div class="nb">
+  <nav class="toc">
+    <div class="row"><div class="logo">A</div><b>Dock B forklift</b></div>
+    <div class="day">Research plan</div>
+    <a href="#">Summary</a><a href="#">C0 · baseline</a><a href="#">C1 · YOLO + homography</a><a href="#">C2 · distilled RT-DETR</a><a href="#">C3 · motion gate (dropped)</a><a href="#">C4 · pose + footprint</a><a href="#">Budget</a><a href="#">Not chosen</a>
+    <div class="mt-16 small faint">14 sources · 22 min · $2.80</div>
+  </nav>
+  <article class="doc">
+    <div class="small faint">Research plan · v1 with Priya's suggested edits · <span class="pill warn">awaiting approval · auto-starts in 46 h</span></div>
+    <h1 class="mt-4">How we'll detect forklift–pedestrian proximity</h1>
+    <p class="mt-12">The hard part is not finding forklifts and people; off-the-shelf detectors do that. It is <b>measuring 2 m on the floor</b> from a single CCTV view, at night, when feet are hidden by pallets. I propose five candidates, from a baseline that ignores geometry to two that model it explicitly. All share the frozen eval set <span class="tag">eval_v2</span>.</p>
+
+    <h2><span class="cand c0">C0</span> Baseline: ask a VLM</h2>
+    <p>Sample 1 fps, ask Claude per frame whether a forklift is within 2 m of a pedestrian, merge positives. Expected F1 0.50–0.65. It is slow and costs ~$0.40 per video-hour, over the limit, so it is a yardstick, not a contender.</p>
+
+    <h2><span class="cand c1">C1</span> Detect, track, project to the floor</h2>
+    <p>YOLO11-m for people and forklifts, ByteTrack for identities, and the camera calibration sidecars to project feet and the forklift footprint onto the floor. Expected F1 0.75–0.85. Weak spots: COCO has no forklift class (we add an open-vocabulary head), and cam3 has no calibration.</p>
+
+    <h2><span class="cand c2">C2</span> Distil a small detector from a strong teacher</h2>
+    <p>Auto-label ~4,000 training frames with Grounding DINO-L + SAM 2 (never from eval clips; the platform hash-checks this), fine-tune RT-DETR-s, reuse C1's geometry. This is the most likely winner because the teacher's forklift recall is good and the student is fast. Budget <span class="tc-del">$20</span><span class="tc-ins">$35</span>.</p>
+    <p class="small muted">Sources: RT-DETR (Zhao et al., CVPR 2024) for T4 latency; Grounding DINO model card ("forklift" zero-shot AP 0.41); Roboflow forklift dataset, CC BY 4.0, as extra training data.</p>
+
+    <h2><span class="cand c3">C3</span> <span class="tc-del">Motion gate, then VLM verification</span></h2>
+    <p class="tc-del" style="display:block">Use frame differencing to find windows with movement near forklifts, then ask the VLM only there. Cheaper than C0, same weakness on distance.</p>
+
+    <h2><span class="cand c4">C4</span> Pose keypoints + forklift footprint</h2>
+    <p>Measure from ankle keypoints to a segmented forklift footprint, which should help exactly where boxes fail: partial occlusion. Risk: pose models are slow. <span class="tc-ins">Constraint: the pose model must fit the T4 latency limit.</span></p>
+  </article>
+  <aside class="margin">
+    <div style="height:350px"></div>
+    <div class="mnote active">
+      <div class="row"><span class="avatar priya sm">PR</span><b>Priya</b><span class="faint small">suggested edit</span></div>
+      <p class="mt-4" style="margin-bottom:0">Move $15 from C3 to C2. It's the likely winner; don't let it starve on night frames.</p>
+      <div class="r"><div class="row"><span class="avatar agent sm">R</span><b>Researcher</b></div><p class="mt-4" style="margin-bottom:0">Agreed. With $35 C2 can label ~5,600 frames instead of ~3,000.</p></div>
+    </div>
+    <div class="mnote">
+      <div class="row"><span class="avatar priya sm">PR</span><b>Priya</b><span class="faint small">deletion</span></div>
+      <p class="mt-4" style="margin-bottom:0">C3 is too close to C0 to teach us much.</p>
+    </div>
+    <div class="mnote" style="margin-top:40px">
+      <div class="row"><span class="avatar priya sm">PR</span><b>Priya</b><span class="faint small">constraint</span></div>
+      <p class="mt-4" style="margin-bottom:0">Pose must fit T4 latency, otherwise it's not deployable.</p>
+    </div>
+    <div class="card pad mt-16">
+      <div class="small"><b>3 suggestions</b> · accepting turns them into the first message for each Engineer.</div>
+      <div class="row mt-8"><button class="btn primary sm" data-go="today">Accept all &amp; start</button><button class="btn sm">Discuss</button></div>
+    </div>
+  </aside>
+</div>
+</section>
+
+<!-- ============ GATE 1 REVISION ENTRY ============ -->
+<section class="screen" data-screen="gate1" data-title="3 Gate 1 → spec revision">
+<div class="nb">
+  <nav class="toc">
+    <div class="row"><div class="logo">A</div><b>Dock B forklift</b></div>
+    <div class="day">Mon Nov 17</div>
+    <a href="#">Intake &amp; data profile</a><a href="#"><b>Gate 1 v1 · 71%</b></a><a href="#">Gate 1 v2 · 87%</a><a href="#" data-go="plan">Research plan</a>
+  </nav>
+  <article class="doc">
+    <div class="ent" style="border-top:0;padding-top:0">
+      <div class="meta"><span class="kind sys">Gate 1</span><span class="avatar dana sm">DO</span><b>Dana reviewed 48 auto-labelled clips</b><span>16:40 · 14 min</span></div>
+      <h1>Agreement 71%: the spec is ambiguous</h1>
+      <p class="mt-12">Dana accepted 27 labels and fixed 11 (10 were unusable media). Below the 80% bar, so the eval set is <b>not frozen</b>. Eight of the eleven fixes share one cause:</p>
+      <div class="grid mt-12" style="grid-template-columns:1fr 1fr">
+        <div><div class="frame" data-scene="day" data-seed="61" data-cam="cam0" data-ts="11-13 08:02:11" data-fx=".40" data-px=".38" data-py=".63" data-ps=".75" data-dist="0.3" data-alert></div><div class="figcap">Auto-label: alert (operator 0.3 m). Dana: <b>not an alert</b>.</div></div>
+        <div><div class="frame" data-scene="night" data-seed="62" data-cam="cam1" data-ts="11-14 22:40:51" data-op data-person="none" data-boxes="none"></div><div class="figcap">Auto-label: alert (seated operator). Dana: <b>not an alert</b>.</div></div>
+      </div>
+      <h2>Proposed spec change (Spec agent)</h2>
+      <div class="well" style="font-family:var(--mono);font-size:12.5px;line-height:1.7">
+        rule: distance(forklift, <span class="tc-del">person</span><span class="tc-ins">pedestrian</span>) &lt; 2.0 m<br>
+        <span class="tc-ins">definitions:</span><br>
+        <span class="tc-ins">&nbsp;&nbsp;pedestrian: a person on foot; the operator seated on or standing in the vehicle is excluded</span><br>
+        <span class="tc-ins">&nbsp;&nbsp;distance: on the floor plane, vehicle footprint incl. forks ↔ pedestrian's feet</span>
+      </div>
+      <p class="mt-12">If accepted, I'll re-label the eval draft and Dana re-reviews only the 19 affected clips plus 29 new ones. The other 3 fixes (event boundaries) don't need a spec change.</p>
+      <div class="row"><button class="btn primary">Accept change → spec v2</button><button class="btn">Edit wording</button><button class="btn ghost">Freeze anyway (reported as low agreement)</button></div>
+    </div>
+  </article>
+  <aside class="margin">
+    <div style="height:260px"></div>
+    <div class="mnote active">
+      <div class="row"><span class="avatar dana sm">DO</span><b>Dana</b><span class="faint small">on fig 1</span></div>
+      <p class="mt-4" style="margin-bottom:0">Operators aren't at risk from their own truck. What we care about is people on foot. Someone stepping off is a grey area, flag it to me later.</p>
+    </div>
+    <div class="mnote">
+      <div class="row"><span class="avatar priya sm">PR</span><b>Priya</b></div>
+      <p class="mt-4" style="margin-bottom:0">+1. Note this widens nothing in the metric, just fixes the labels.</p>
+    </div>
+  </aside>
+</div>
+</section>
+
+<script src="assets/mock.js"></script>
+</body>
+</html>

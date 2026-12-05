@@ -52,10 +52,18 @@ class GateError(RuntimeError):
 
 
 class Orchestrator:
-    def __init__(self, db: DB | None = None, registry: ModelRegistry | None = None):
+    def __init__(self, db: DB | None = None, registry: ModelRegistry | None = None, platform: Any = None):
         self.db = db or DB()
         self.registry = registry or ModelRegistry.default()
         self.evals = EvalStore(autopipe_home() / "evals")
+        self.platform = platform  # AgentPlatform for research_mode=agentic; default: Managed Agents
+
+    def agent_platform(self) -> Any:
+        if self.platform is None:
+            from autopipe.research.platform import default_platform
+
+            self.platform = default_platform()
+        return self.platform
 
     # ------------------------------------------------------------------ paths & helpers
     def run_dir(self, run_id: str) -> Path:
@@ -97,6 +105,11 @@ class Orchestrator:
         opts["data_dir"] = str(Path(req.data_dir).resolve())
         if req.labels_dir:
             opts["labels_dir"] = str(Path(req.labels_dir).resolve())
+        if req.research_mode == "agentic":
+            try:
+                self.agent_platform()
+            except RuntimeError as e:
+                raise ValueError(str(e)) from None
         rid = self.db.create_run(description=req.description, data_dir=opts["data_dir"], gate_mode=req.gate_mode.value,
                                  options_json={**opts, "spec_override": req.task_spec})
         return rid
@@ -266,6 +279,9 @@ class Orchestrator:
     def _phase_research(self, run_id: str) -> None:
         run = self.db.get_run(run_id)
         self.db.set_state(run_id, RunState.researching, "researching approaches")
+        if self._opts(run).get("research_mode") == "agentic":
+            self._agentic_research(run_id)
+            return
         out = ResearchAgent().run(self.spec(run), self.profile(run), self.registry)
         rd = self.run_dir(run_id)
         (rd / "research_notes.md").write_text(out.notes_md)
@@ -281,6 +297,9 @@ class Orchestrator:
         if RunState(run["state"]) == RunState.researching:
             self.db.set_state(run_id, RunState.experimenting, "experiments started")
             run = self.db.get_run(run_id)
+        if self._opts(run).get("research_mode") == "agentic":
+            self._agentic_engineering(run_id)
+            return
         spec = self.spec(run)
         opts = self._opts(run)
         round_no = int(opts.get("round", 0))
@@ -354,6 +373,65 @@ class Orchestrator:
             self._finish_experiments(run_id, why)
         elif round_no >= max_rounds + 1:  # round 0 = baseline, 1 = candidates, then max_rounds improvement rounds
             self._finish_experiments(run_id, f"reached {max_rounds} improvement round(s)")
+
+    # ------------------------------------------------------------------ agentic research (decision 0015)
+    def _agentic(self, run_id: str) -> tuple[Any, EvalSet, EvalSet]:
+        from autopipe.research.agentic import AgenticResearch
+        from autopipe.research.contract import split_eval_set
+
+        run = self.db.get_run(run_id)
+        spec, opts = self.spec(run), self._opts(run)
+        ref = opts["eval_ref"]
+        dev, test = split_eval_set(self.evals.load(ref["task_id"], ref["version"]))
+        sup = AgenticResearch(
+            self.db, run_id, self.agent_platform(), spec, self.run_dir(run_id), BudgetMeter(spec.budget, self._usage(run)),
+            get_backend(opts.get("backend", "local")), auto=GateMode(run["gate_mode"]) == GateMode.auto, opts=opts,
+            stop_check=lambda: bool(self.db.get_run(run_id).get("stop_requested")), data_version=_data_version(run),
+            eval_version=run["eval_version"])
+        return sup, dev, test
+
+    def _agentic_research(self, run_id: str) -> None:
+        sup, dev, test = self._agentic(run_id)
+        run = self.db.get_run(run_id)
+        wall_before = self._usage(run).wall_clock_s  # step() meters this phase's wall time itself
+        try:
+            cands, notes = sup.research(self.profile(run), dev, self._opts(run).get("train_pool", []))
+        finally:
+            u = self._usage(self.db.get_run(run_id))
+            u.wall_clock_s = wall_before
+            self.db.update_run(run_id, usage_json=u.model_dump())
+        rd = self.run_dir(run_id)
+        (rd / "research_notes.md").write_text(notes)
+        (rd / "candidates.yaml").write_text(CandidateList(candidates=cands).to_yaml())
+        split = {"dev_items": len(dev.items), "test_items": len(test.items),
+                 "overlap": bool({i.item_id for i in dev.items} & {i.item_id for i in test.items})}
+        self._set_opts(run_id, candidates=[c.model_dump(mode="json") for c in cands], research_mode="agentic",
+                       round=0, rounds=[], split=split)
+        if split["overlap"]:
+            self._set_opts(run_id, eval_notes=[*self._opts(self.db.get_run(run_id)).get("eval_notes", []),
+                                               "The eval set is too small for a separate hidden test split: agents "
+                                               "saw the labels of the items the winner was chosen on."])
+        self.db.log(run_id, "research", f"{len(cands)} candidates (agentic)", {"candidates": [c.id for c in cands],
+                                                                             **split})
+
+    def _agentic_engineering(self, run_id: str) -> None:
+        sup, dev, test = self._agentic(run_id)
+        run = self.db.get_run(run_id)
+        opts = self._opts(run)
+        cands = CandidateList(candidates=opts["candidates"]).candidates
+        self.db.log(run_id, "round", f"{len(cands)} engineer agents working")
+        reason = sup.engineer(cands, dev, test, opts.get("train_pool", []))
+        exps = self.db.list_experiments(run_id)
+        ok = [e for e in exps if e.status == ExperimentStatus.succeeded]
+        self._set_opts(run_id, rounds=[{"round": 1, "mode": "agentic", "experiments": [e.id for e in exps],
+                                        "best": max((primary(e) for e in ok), default=None),
+                                        "best_feasible": max((primary(e) for e in ok if feasible(e)), default=None),
+                                        "analysis": reason, "proposals": []}])
+        if reason == "stopped by user":
+            raise RunStopped(reason)
+        if "budget exceeded" in reason:
+            raise BudgetExceeded(reason)
+        self._finish_experiments(run_id, reason)
 
     def _scheduler(self, run_id: str, run: dict[str, Any], spec: TaskSpec) -> Scheduler:
         opts = self._opts(run)
@@ -439,6 +517,19 @@ class Orchestrator:
         spec = self.spec(run)
         opts = self._opts(run)
         winner = self.db.get_experiment(run["winner_experiment_id"])
+        if winner.config_json.get("kind") == "code":
+            from autopipe.packager.code_export import export_code_candidate
+
+            export = export_code_candidate(winner, spec, self.run_dir(run_id) / "export")
+            self._set_opts(run_id, export_dir=str(export))
+            self.db.log(run_id, "export", f"exported {winner.candidate_id} code to {export}")
+            if opts.get("build_image"):
+                tag = build_image(export, image_tag(winner.candidate_id.removeprefix("cand_")))
+                self._set_opts(run_id, image=tag)
+                self.db.log(run_id, "export", f"built docker image {tag}")
+            self.db.set_state(run_id, RunState.completed, "run completed")
+            self.write_report(run_id)
+            return
         manifest = PipelineManifest.model_validate(winner.config_json["manifest"])
         ref = opts["eval_ref"]
         es = self.evals.load(ref["task_id"], ref["version"])

@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoPipe · Recommended: Brief + Decisions + Threads</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+  .split.wide-right { grid-template-columns: minmax(0, 1fr) 440px; }
+  .brief p { font-size: 14px; line-height: 1.6; margin-bottom: 10px; }
+  .brief .ref { border-bottom: 1px dotted var(--text-3); cursor: help; }
+  .change { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .change:last-child { border-bottom: 0; }
+  .dec { display: block; padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .dec:hover { background: var(--surface-2); text-decoration: none; }
+  .dec:last-child { border-bottom: 0; }
+  .dec .t { font-weight: 600; color: var(--text); }
+  .dec .s { color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
+  .specline { display: grid; grid-template-columns: 130px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .specline:last-child { border-bottom: 0; }
+  .specline .k { color: var(--text-3); }
+  .cand-card { border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .cand-card + .cand-card { margin-top: 12px; }
+  .cand-card.dropped { opacity: .55; background: var(--surface-2); }
+  .cand-card .top .small, .cand-card .top .prov, .cand-card .top .pill { white-space: nowrap; }
+  .cand-card .top { display: flex; gap: 10px; align-items: center; padding: 12px 14px; }
+  .cand-card .cols { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; padding: 0 14px 12px 48px; font-size: 12.5px; }
+  .cand-card .cols h4 { margin-bottom: 4px; }
+  .src { font-size: 12px; color: var(--text-2); padding: 2px 0; }
+  .src b { color: var(--text); font-weight: 550; }
+  .entry { position: relative; padding: 0 0 18px 34px; }
+  .entry::before { content: ""; position: absolute; left: 11px; top: 26px; bottom: 0; width: 1px; background: var(--line); }
+  .entry:last-child::before { display: none; }
+  .entry .ic { position: absolute; left: 0; top: 0; }
+  .labelgrid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }
+  .queue { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+  .queue i { height: 8px; border-radius: 2px; background: var(--sunken); }
+  .queue i.a { background: #8fd19e; } .queue i.f { background: #f2c26b; } .queue i.r { background: #c9c7c0; } .queue i.cur { background: var(--accent); }
+  .stepper { display: flex; gap: 0; margin-bottom: 18px; }
+  .stepper > div { flex: 1; padding: 10px 14px; border: 1px solid var(--line); background: #fff; font-size: 12.5px; }
+  .stepper > div:first-child { border-radius: 8px 0 0 8px; } .stepper > div:last-child { border-radius: 0 8px 8px 0; }
+  .stepper > div + div { border-left: 0; }
+  .stepper .n { font-weight: 650; }
+  .stepper .done { background: var(--good-soft); } .stepper .cur { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pick { border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; cursor: pointer; background: #fff; }
+  .pick.sel { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,91,219,.12); }
+  .failgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .slice td .meter { width: 120px; display: inline-block; vertical-align: middle; margin-right: 8px; }
+  .phone-note { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; box-shadow: var(--shadow); }
+</style>
+</head>
+<body>
+<div class="mockbar"><a href="index.html">← All mockups</a><span class="title">Recommended hybrid</span><div class="tabs"></div></div>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">A</div>AutoPipe</div>
+    <div class="sect">Workspace</div>
+    <button class="nav" data-go="ask">Inbox <span class="count">3</span></button>
+    <a class="nav" href="#" data-toast="Runs list (not mocked)">All runs</a>
+    <div class="sect">Run · Dock B forklift</div>
+    <button class="nav" data-go="intake">Intake &amp; spec</button>
+    <button class="nav" data-go="gate1">Eval set <span class="count gray">v2</span></button>
+    <button class="nav" data-go="plan">Plan</button>
+    <button class="nav" data-go="brief">Brief</button>
+    <button class="nav" data-go="budget">Decisions <span class="count">2</span></button>
+    <div class="sect">Threads</div>
+    <button class="nav" data-go="thread"><span class="cand c4">C4</span> Pose + footprint</button>
+    <a class="nav" href="#" data-toast="C2 thread: same layout as C4 (only C4 is mocked)"><span class="cand c2">C2</span> Distilled det. <span class="pill warn" style="margin-left:auto;padding:0 6px">paused</span></a>
+    <a class="nav" href="#" data-toast="C1 thread: same layout as C4 (only C4 is mocked)"><span class="cand c1">C1</span> YOLO + homography</a>
+    <a class="nav" href="#" data-toast="C0 thread: same layout as C4 (only C4 is mocked)"><span class="cand c0">C0</span> VLM baseline</a>
+    <div class="sect">After approval</div>
+    <button class="nav" data-go="gate2-blind">Gate 2 review</button>
+    <button class="nav" data-go="feedback">Production feedback</button>
+    <div class="spacer"></div>
+    <div class="row small" style="padding:8px"><span class="avatar priya sm">PR</span> Priya Raman <span class="faint">· ML lead</span></div>
+  </aside>
+
+  <main class="main">
+
+  <!-- ============ 1. INTAKE ============ -->
+  <section class="screen" data-screen="intake" data-title="1 Intake">
+    <div class="crumbs">Dock B forklift · Intake</div>
+    <div class="pagehead"><h1>New task</h1><span class="pill info">spec v1 draft · 2 of 3 questions answered</span><span class="spacer"></span><button class="btn">Invite domain expert</button><button class="btn primary" data-go="gate1">Build eval set →</button></div>
+    <div class="split wide-right">
+      <div class="col gap-16">
+        <div class="msg"><span class="avatar priya">PR</span><div class="body"><div class="who">Priya Raman <span class="faint">10:02</span></div>
+          <div class="bubble me">We need alerts from the Dock B CCTV whenever a forklift gets too close to someone walking. EHS wants a clip for each one. Uploading a week of footage.</div>
+          <div class="row mt-8 small"><span class="pill outline">📁 dock_b_week46/ · 148 files · 38.2 GB</span><span class="pill outline">📄 near_misses_oct.csv · 23 rows</span></div>
+        </div></div>
+
+        <div class="msg"><span class="avatar agent">S</span><div class="body"><div class="who">Spec agent <span class="faint">10:03</span></div>
+          <div class="bubble">I drafted a spec on the right. Three things change what counts as a correct alert, so I'd rather ask than guess. Each has a default I'll use if you skip it.
+            <div class="q"><div class="strong">1. How close is "too close"?</div><div class="small muted">Sets the ground truth. Measured on the floor plane, from the forklift footprint (forks included) to the person's feet.</div>
+              <span class="opt">1.5 m</span><span class="opt sel">2.0 m <span class="faint">default</span></span><span class="opt">3.0 m</span><span class="opt">Other…</span>
+              <div class="small mt-4" style="color:var(--good)">✓ Answered by Priya: 2.0 m</div></div>
+            <div class="q"><div class="strong">2. Does the operator riding the forklift count as a person?</div><div class="small muted">Every forklift has one, so counting them would alert constantly.</div>
+              <span class="opt sel">No, pedestrians only <span class="faint">default</span></span><span class="opt">Yes</span>
+              <div class="small mt-4" style="color:var(--good)">✓ Answered by Priya</div></div>
+            <div class="q"><div class="strong">3. Is a 30-second delay per minute of video OK?</div><div class="small muted">Allows a larger detector. Real-time is out of scope for v1.</div>
+              <span class="opt">Yes, 30 s <span class="faint">default</span></span><span class="opt">Needs ≤ 10 s</span>
+              <div class="small mt-4 faint">Unanswered · default applies when you build the eval set</div></div>
+          </div>
+        </div></div>
+
+        <div class="msg"><span class="avatar agent">P</span><div class="body"><div class="who">Data profiler <span class="faint">10:09 · finished</span></div>
+          <div class="bubble">
+            <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:12px">
+              <div class="stat"><div class="v">148</div><div class="l">clips · 21.4 h</div></div>
+              <div class="stat"><div class="v">4</div><div class="l">cameras · 15 fps · 1080p</div></div>
+              <div class="stat"><div class="v">31%</div><div class="l">night (IR) footage</div></div>
+              <div class="stat"><div class="v">6</div><div class="l">unreadable, skipped</div></div>
+            </div>
+            <table class="t mt-12"><thead><tr><th>Camera</th><th class="r">Clips</th><th class="r">Night</th><th>Calibration</th><th>Note</th></tr></thead><tbody>
+              <tr><td>cam0 · dock doors</td><td class="r num">41</td><td class="r num">28%</td><td><span class="pill good">✓ sidecar</span></td><td class="muted small">busiest</td></tr>
+              <tr><td>cam1 · aisle 3</td><td class="r num">39</td><td class="r num">33%</td><td><span class="pill good">✓ sidecar</span></td><td></td></tr>
+              <tr><td>cam2 · aisle 7</td><td class="r num">37</td><td class="r num">35%</td><td><span class="pill good">✓ sidecar</span></td><td class="muted small">lights off 00:00–06:00 Nov 12–14</td></tr>
+              <tr><td>cam3 · yard</td><td class="r num">31</td><td class="r num">27%</td><td><span class="pill warn">! missing</span></td><td class="muted small">rain on 9 clips</td></tr>
+            </tbody></table>
+            <div class="callout warn mt-12"><b>cam3 has no calibration.</b> Distances in metres need calibration or known floor markings. Engineers can estimate from lane markings; they'll ask if accuracy matters.</div>
+          </div>
+        </div></div>
+
+        <div class="composer"><div class="ph">Reply, answer question 3, or describe anything unusual about the footage…</div><div class="row"><span class="faint small">Attach labels, calibration, a site map</span><span class="spacer"></span><button class="btn sm primary">Send</button></div></div>
+      </div>
+
+      <div class="card" style="position:sticky;top:56px">
+        <div class="hd"><h3>Task spec</h3><span class="pill">v1 draft</span><span class="spacer"></span><span class="faint small">edits are versioned</span></div>
+        <div class="bd">
+          <div class="specline"><span class="k">Title</span><span>Forklift–pedestrian proximity alerts</span></div>
+          <div class="specline"><span class="k">Input</span><span>CCTV mp4, 15 fps, ~10 min clips</span></div>
+          <div class="specline"><span class="k">Output</span><span>Temporal events: start, end, confidence, evidence clip</span></div>
+          <div class="specline"><span class="k">Rule</span><span><span class="chg">forklift footprint ↔ pedestrian feet &lt; 2.0 m</span>, <span class="chg">operator on vehicle excluded</span></span></div>
+          <div class="specline"><span class="k">Metric</span><span><b>event F1 @ IoU 0.5</b> · min 0.75<br><span class="faint small">also precision, recall, latency p95</span></span></div>
+          <div class="specline"><span class="k">Limits</span><span>≤ 30 s per min of video · T4 GPU · ≤ $0.50 per video-hour <span class="faint small">(default)</span></span></div>
+          <div class="specline"><span class="k">Budget</span><span><div class="row"><span class="field num">$120</span> API <span class="field num">20</span> GPU-h <span class="field num">24</span> h</div><div class="small faint mt-4">$20 per agent session; raises need ML lead</div></span></div>
+          <div class="specline"><span class="k">Roles</span><span><div class="row wrap"><span class="pill outline"><span class="avatar dana sm">DO</span> Dana · labels, domain Qs</span><span class="pill outline"><span class="avatar priya sm">PR</span> Priya · spend, Gate 2</span></div></span></div>
+        </div>
+        <div class="ft"><span class="small muted">Next: auto-label ~60 clips, then Dana confirms 48 (~12 min).</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. GATE 1 ============ -->
+  <section class="screen" data-screen="gate1" data-title="2 Gate 1">
+    <div class="crumbs">Dock B forklift · Eval set · Gate 1</div>
+    <div class="pagehead"><div><h1>Confirm eval labels</h1><div class="muted mt-4">Assigned to Dana Ortiz · blocks the whole run · eval draft <span class="tag">v2</span> after spec revision</div></div><span class="spacer"></span><span class="pill warn">Run waiting on this · 0 h 40 m</span></div>
+    <div class="callout violet mb-16"><b>Why v2?</b> In v1 you fixed 11 of 48 items; 8 were "operator on forklift counted as a person" (agreement 71%). The spec now excludes operators. Only the 19 affected items are shown again, plus 29 new ones.</div>
+    <div class="labelgrid">
+      <div class="card">
+        <div class="hd"><span class="strong">Item 23 of 48</span><span class="tag">cam1 · night</span><span class="pill violet">teachers disagree</span><span class="spacer"></span><span class="faint small">ordered by disagreement, stratified by camera × day/night</span></div>
+        <div class="bd">
+          <div class="frame" data-scene="night" data-seed="23" data-cam="cam1" data-camname="aisle 3" data-ts="2026-11-14 02:47:12" data-fx=".36" data-px=".58" data-dist="1.6" data-alert data-op><div class="play">▶ 02:47:09 – 02:47:15 · loop</div></div>
+          <div class="timeline-bar"><div class="ev" style="left:38%;width:16%"></div><div class="ph" style="left:44%"></div></div>
+          <div class="row small mt-4"><span class="faint">0:00</span><span class="spacer"></span><span class="muted">proposed event 02:47:09.4 → 02:47:13.8 · conf 0.71</span><span class="spacer"></span><span class="faint">0:10</span></div>
+          <div class="callout info mt-12"><b>Auto-label says:</b> alert, 1.6 m (feet ↔ fork tip). Grounding DINO-L sees a pedestrian; the VLM teacher says "person may be partly occluded by pallet, unsure." Your call decides whether night partial-occlusion counts.</div>
+          <div class="row mt-16">
+            <button class="btn lg" data-toast="Accepted · next item">✓ Accept <span class="kbd">A</span></button>
+            <button class="btn lg" data-toast="Drag the event bounds or toggle alert">✎ Fix <span class="kbd">F</span></button>
+            <button class="btn lg" data-toast="Marked unusable media (does not count against agreement)">⊘ Unusable <span class="kbd">R</span></button>
+            <span class="spacer"></span>
+            <button class="btn ghost" data-toast="Note attached to item 23">Add note <span class="kbd">?</span></button>
+            <button class="btn ghost">Skip <span class="kbd">S</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="col gap-16">
+        <div class="card pad">
+          <h4>Agreement</h4>
+          <div class="row mt-8"><div class="stat"><div class="v">87%</div><div class="l">19 accepted · 3 fixed · 0 unusable</div></div><span class="spacer"></span><span class="pill good">above 80%</span></div>
+          <div class="meter good mt-8"><i style="width:87%"></i><span class="mark" style="left:80%"></span></div>
+          <div class="row small faint mt-4"><span>0</span><span class="spacer"></span><span>80% threshold</span></div>
+          <hr>
+          <h4>Progress</h4>
+          <div class="queue mt-8">
+            <i class="a"></i><i class="a"></i><i class="f"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="f"></i><i class="a"></i><i class="a"></i>
+            <i class="a"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="f"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="cur"></i><i></i>
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="small muted mt-8">22 done · ~6 min left at your pace</div>
+          <hr>
+          <h4>Your fixes so far</h4>
+          <div class="small mt-8">2 × event too long (ends after person leaves)<br>1 × missed: person behind pallet</div>
+          <div class="small faint mt-8">Attention checks: 2 of 4 seen, both matched your October labels.</div>
+        </div>
+        <div class="card pad small">
+          <h4>What happens next</h4>
+          <p class="mt-8">At 48 items with ≥ 80% agreement the eval set freezes as <span class="tag">eval_v2 · sha 9f3c…e1</span>. 60 clips: 36 dev (agents see scores + failures), 24 test (sealed until Gate 2).</p>
+          <button class="btn primary" data-go="plan">Finish later · freeze when done</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. PLAN ============ -->
+  <section class="screen" data-screen="plan" data-title="3 Plan review">
+    <div class="crumbs">Dock B forklift · Plan</div>
+    <div class="pagehead"><div><h1>Research plan</h1><div class="muted mt-4">Researcher read 14 sources in 22 min ($2.80). Proposes 5 candidates. Nothing beyond the baseline spends compute until you approve.</div></div><span class="spacer"></span><span class="pill info">Baseline C0 already running (auto-start)</span></div>
+    <div class="split">
+      <div>
+        <div class="cand-card">
+          <div class="top"><span class="cand c0">C0</span><b>VLM zero-shot baseline</b><span class="pill">baseline</span><span class="prov api">API model</span><span class="spacer"></span><span class="small muted">$9 · 0 GPU-h</span><span class="pill info">running</span></div>
+          <div class="cols"><div><h4>Approach</h4>1 fps frames → Claude: "is a forklift within 2 m of a pedestrian?" → merge consecutive yes into events.</div><div><h4>Expect</h4>F1 0.50–0.65. Weak on distance; slow; ~$0.40/video-h (over limit).</div><div><h4>Why keep it</h4>Every candidate must beat it (SPEC §2).</div></div>
+        </div>
+        <div class="cand-card">
+          <div class="top"><span class="cand c1">C1</span><b>YOLO11-m + ByteTrack + floor homography</b><span class="pill">composition</span><span class="prov real">real weights</span><span class="spacer"></span><span class="small muted">$12 · 3 GPU-h</span></div>
+          <div class="cols"><div><h4>Approach</h4>COCO-pretrained detector (person) + open-vocab forklift class, tracker, project feet/footprint to floor via calibration, 2 m rule.</div><div><h4>Expect</h4>F1 0.75–0.85. Forklift class is weak in COCO; cam3 needs calibration.</div><div><h4>Sources</h4><div class="src"><b>Ultralytics YOLO11 model card</b> · T4 latency 4.7 ms</div><div class="src"><b>ByteTrack (Zhang et al., 2022)</b> · occlusion handling</div></div></div>
+        </div>
+        <div class="cand-card">
+          <div class="top"><span class="cand c2">C2</span><b>RT-DETR-s distilled from a teacher</b><span class="pill">fine-tune</span><span class="prov real">real weights</span><span class="spacer"></span><span class="small muted"><span class="del">$20</span> <span class="chg">$35</span> · 8 GPU-h</span><span class="pill violet">edited</span></div>
+          <div class="cols"><div><h4>Approach</h4>Grounding DINO-L + SAM 2 auto-label ~4k training frames (never eval clips) → fine-tune RT-DETR-s → same geometry as C1.</div><div><h4>Expect</h4>F1 0.82–0.90. Most likely winner. Teacher labelling is the main API cost.</div><div><h4>Sources</h4><div class="src"><b>RT-DETR (Zhao et al., CVPR 2024)</b></div><div class="src"><b>Grounding DINO model card</b> · "forklift" zero-shot AP 0.41</div><div class="src"><b>Roboflow forklift dataset</b> · licence CC BY 4.0</div></div></div>
+          <div style="padding:0 14px 12px 48px"><div class="callout violet small"><b>Your edit:</b> +$15 moved from C3. "Most likely winner; don't let it starve on night frames." Delivered as the first message in C2's thread.</div></div>
+        </div>
+        <div class="cand-card">
+          <div class="top"><span class="cand c4">C4</span><b>Pose keypoints + forklift footprint segmentation</b><span class="pill">composition</span><span class="prov real">real weights</span><span class="spacer"></span><span class="small muted">$14 · 5 GPU-h</span><span class="pill violet">constraint added</span></div>
+          <div class="cols"><div><h4>Approach</h4>Feet position from ankle keypoints; forklift footprint from a segmenter; distance on floor plane. More precise when people are partly occluded.</div><div><h4>Expect</h4>F1 0.78–0.88; latency risk.</div><div><h4>Constraint (you)</h4>"Pose model must fit the T4 latency limit."</div></div>
+        </div>
+        <div class="cand-card dropped">
+          <div class="top"><span class="cand c3">C3</span><b class="del">Motion gate → VLM verify</b><span class="pill">composition</span><span class="spacer"></span><span class="pill">dropped by you</span></div>
+          <div class="cols"><div class="small">"Too close to C0 to teach us much; spend on C2 instead."</div></div>
+        </div>
+      </div>
+      <div class="col gap-16" style="position:sticky;top:56px">
+        <div class="card pad">
+          <h4>Budget split</h4>
+          <table class="t mt-8"><tbody>
+            <tr><td><span class="cand c0">C0</span></td><td class="r num">$9</td><td class="r num faint">0 h</td></tr>
+            <tr><td><span class="cand c1">C1</span></td><td class="r num">$12</td><td class="r num faint">3 h</td></tr>
+            <tr><td><span class="cand c2">C2</span></td><td class="r num"><b>$35</b></td><td class="r num faint">8 h</td></tr>
+            <tr><td><span class="cand c4">C4</span></td><td class="r num">$14</td><td class="r num faint">5 h</td></tr>
+            <tr><td class="muted">Reserve</td><td class="r num">$50</td><td class="r num faint">4 h</td></tr>
+            <tr><td class="strong">Run total</td><td class="r num strong">$120</td><td class="r num strong">20 h</td></tr>
+          </tbody></table>
+          <div class="small muted mt-8">Each Engineer pauses at its session ceiling and asks you before using reserve.</div>
+        </div>
+        <div class="card pad">
+          <h4>Approval</h4>
+          <p class="small mt-8">If nobody responds within <b>48 h</b>, the plan as proposed starts automatically (your edits kept).</p>
+          <div class="row"><button class="btn primary" data-go="brief">Approve &amp; start 3 Engineers</button><button class="btn" data-toast="Researcher will revise with your comments">Ask for revision</button></div>
+        </div>
+        <div class="card pad small"><h4>Not chosen, and why</h4><p class="mt-8">LoRA-tuned VLM (cost ≫ budget), monocular depth (no metric scale without calibration), 3D detection (no multi-view).</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. BRIEF ============ -->
+  <section class="screen" data-screen="brief" data-title="4 Brief">
+    <div class="crumbs">Dock B forklift · Brief</div>
+    <div class="pagehead"><div><h1>Since you last looked</h1><div class="muted mt-4">Tue 09:40 → now (14:15) · run hour 7 of 24 · eval <span class="tag">v2</span></div></div><span class="spacer"></span><a class="btn" href="mission-control.html#board">Live board ↗</a><button class="btn">Message all Engineers</button></div>
+    <div class="split">
+      <div class="col gap-16">
+        <div class="card pad brief">
+          <p><b>Best dev F1 rose from 0.84 to 0.88</b> (<span class="cand c2">C2</span> submission #6). The gain came from adding 1,400 IR night frames to the teacher-labelled training set; night recall went 0.71 → 0.83.</p>
+          <p><span class="cand c2">C2</span> is <b>paused at its $35 ceiling</b> and wants to label 2,800 more night frames. <span class="cand c1">C1</span> is <b>waiting on Dana</b> about the yard camera but kept working on cams 0–2. <span class="cand c4">C4</span> switched to a smaller pose model after your note; latency is now within the limit at the same F1.</p>
+          <p class="faint small">Written by the Researcher from platform events. Numbers are rendered from the event store, not by the model. <a href="#">Show sources</a></p>
+        </div>
+
+        <div class="card">
+          <div class="hd"><h3>Candidates</h3><span class="spacer"></span><div class="legend"><span><i style="background:var(--c0)"></i>C0</span><span><i style="background:var(--c1)"></i>C1</span><span><i style="background:var(--c2)"></i>C2</span><span><i style="background:var(--c4)"></i>C4</span><span><i style="background:#8b8a84;height:1px"></i>min 0.75</span></div></div>
+          <table class="t">
+            <thead><tr><th></th><th>Candidate</th><th>State</th><th class="r">Best dev F1</th><th>Trend (submissions)</th><th class="r">Spend</th><th>Latest hypothesis → result</th></tr></thead>
+            <tbody>
+              <tr class="click hl" data-go="budget"><td><span class="cand c2">C2</span></td><td>Distilled RT-DETR-s</td><td><span class="pill warn">⏸ paused · budget</span></td><td class="r num strong">0.88</td><td><svg class="spark" data-values="0.71,0.79,0.80,0.84,0.84,0.88" data-color="#00b894" data-min="0.5" data-max="0.95" data-ref="0.75" data-w="110" data-h="26"></svg></td><td class="r num">$35.00<div class="faint tiny">of $35</div></td><td class="small">Night IR frames in training will lift night recall → <span class="delta-up">+4.1 pts</span></td></tr>
+              <tr class="click" data-go="thread"><td><span class="cand c4">C4</span></td><td>Pose + footprint</td><td><span class="pill info">● training</span></td><td class="r num">0.84</td><td><svg class="spark" data-values="0.74,0.81,0.84,0.84" data-color="#ee7fac" data-min="0.5" data-max="0.95" data-ref="0.75" data-w="110" data-h="26" data-xn="6"></svg></td><td class="r num">$9.20<div class="faint tiny">of $14</div></td><td class="small">RTMPose-m keeps F1 at T4 latency → <span class="muted">±0, p95 41 → 18 s</span> <span class="pill accent">your note</span></td></tr>
+              <tr class="click" data-go="ask"><td><span class="cand c1">C1</span></td><td>YOLO + homography</td><td><span class="pill violet">? asked Dana</span></td><td class="r num">0.81</td><td><svg class="spark" data-values="0.69,0.77,0.81" data-color="#f47230" data-min="0.5" data-max="0.95" data-ref="0.75" data-w="110" data-h="26" data-xn="6"></svg></td><td class="r num">$7.80<div class="faint tiny">of $12</div></td><td class="small">Track smoothing cuts flicker false alarms → <span class="delta-up">+2.3 pts</span></td></tr>
+              <tr><td><span class="cand c0">C0</span></td><td>VLM baseline</td><td><span class="pill good">✓ done</span></td><td class="r num">0.58</td><td><svg class="spark" data-values="0.52,0.58" data-color="#257de0" data-min="0.5" data-max="0.95" data-ref="0.75" data-w="110" data-h="26" data-xn="6"></svg></td><td class="r num">$8.40<div class="faint tiny">of $9</div></td><td class="small muted">Baseline set; 2 fps did not help.</td></tr>
+            </tbody>
+          </table>
+          <div class="ft small muted">Dev split only (36 clips). Test split is sealed until Gate 2. <span class="spacer"></span> Run spend $63.20 / $120 · 9.1 / 20 GPU-h</div>
+        </div>
+
+        <div class="card">
+          <div class="hd"><h3>What changed</h3><span class="faint small">7 submissions, 2 human notes, 1 question</span></div>
+          <div class="bd" style="padding-top:2px;padding-bottom:2px">
+            <div class="change"><span class="cand c2">C2</span><div><b>#6 · 0.84 → 0.88.</b> Added 1,400 night frames from cam1/cam2 to teacher labelling. <span class="muted">Remaining errors: racking occlusion (11), wet-floor reflections at cam3 (4).</span></div><span class="faint small">13:52</span></div>
+            <div class="change"><span class="cand c4">C4</span><div><b>#4 · latency fixed.</b> Switched ViTPose-H → RTMPose-m and gated pose on forklift-within-5 m, as you asked. <span class="muted">Interpretation confirmed by you at 11:20.</span></div><span class="faint small">12:40</span></div>
+            <div class="change"><span class="cand c1">C1</span><div><b>Asked Dana:</b> yard lane width for cam3 homography. Proceeding on cams 0–2; default "exclude cam3 from rule" in 1 h 50 m.</div><span class="faint small">12:05</span></div>
+            <div class="change"><span class="avatar dana sm">DO</span><div><b>Note to all Engineers:</b> "cam2 lights were off 00:00–06:00 Nov 12–14 (retrofit)". 3 of 3 acknowledged; applied to training data only, eval unchanged.</div><span class="faint small">10:15</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col gap-16" style="position:sticky;top:56px">
+        <div class="card">
+          <div class="hd"><h3>Needs you</h3><span class="pill accent">2</span></div>
+          <a class="dec" data-go="budget"><div class="row"><span class="cand c2">C2</span><span class="t">Raise budget $35 → $55?</span></div><div class="s">Paused 0 h 23 m · blocks C2 only · default: stop and keep best</div></a>
+          <a class="dec" data-go="gate2-blind"><div class="row"><span class="pill">soon</span><span class="t">Gate 2 expected ~19:00</span></div><div class="s">C2 is leading; stop rule: 2 rounds &lt; 1 pt gain</div></a>
+          <div class="hd" style="border-top:1px solid var(--line)"><h3 class="muted">Waiting on others</h3></div>
+          <a class="dec" data-go="ask"><div class="row"><span class="avatar dana sm">DO</span><span class="t">Dana: yard lane width</span></div><div class="s">asked 2 h 10 m ago · non-blocking</div></a>
+        </div>
+        <div class="card pad">
+          <h4>Budget</h4>
+          <div class="row small mt-8"><span>API</span><span class="spacer"></span><span class="num">$63.20 / $120</span></div><div class="meter"><i style="width:53%"></i></div>
+          <div class="row small mt-8"><span>GPU</span><span class="spacer"></span><span class="num">9.1 / 20 h</span></div><div class="meter"><i style="width:45%"></i></div>
+          <div class="row small mt-8"><span>Wall clock</span><span class="spacer"></span><span class="num">7.0 / 24 h</span></div><div class="meter"><i style="width:29%"></i></div>
+          <div class="small faint mt-8">Forecast at current burn: $104 at stop rule.</div>
+        </div>
+        <div class="card pad small"><h4>Notifications</h4><p class="mt-8">You get pushes for budget, Gate 2 and integrity alerts. Questions are batched at 09:00 and 15:00. <a href="#">Change</a></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. THREAD + STEERING ============ -->
+  <section class="screen" data-screen="thread" data-title="5 Thread + steering">
+    <div class="crumbs">Dock B forklift · Threads · C4</div>
+    <div class="pagehead"><span class="cand c4" style="width:30px;height:26px;font-size:13px">C4</span><div><h1>Pose keypoints + forklift footprint</h1><div class="muted mt-4">Engineer session <span class="tag">ses_4f2a</span> · running 4 h 12 m · $9.20 of $14 · 2.1 GPU-h</div></div><span class="spacer"></span>
+      <button class="btn" data-toast="Pinned: C4 won't be auto-stopped by the stop rule">📌 Pin</button><button class="btn" data-toast="Interrupt sent; agent stops at next tool boundary">⏸ Interrupt</button><button class="btn" data-toast="Fork: new session from submission #4 with a different hypothesis">⑂ Fork</button><button class="btn danger" data-toast="Stopping requires a reason (goes in the report)">Stop…</button></div>
+    <div class="split">
+      <div>
+        <div class="entry"><span class="ic avatar priya sm">PR</span><div class="small"><b>Plan constraint from Priya</b> <span class="faint">09:12</span></div><div class="small muted">"Pose model must fit the T4 latency limit."</div></div>
+        <div class="entry"><span class="ic avatar agent sm">E4</span>
+          <div class="row small"><b>Submission #3</b><span class="faint">10:48</span><span class="pill">dev F1 0.84</span><span class="pill bad">p95 41 s / min · over limit</span></div>
+          <div class="card pad mt-8">
+            <div class="small"><span class="faint">Hypothesis</span> · Using ankle keypoints instead of box bottoms will fix distance errors when a person's lower body is behind a pallet.</div>
+            <div class="small mt-8"><span class="faint">Result</span> · F1 0.81 → 0.84 <span class="delta-up">+3.0</span> · occlusion misses 9 → 4 · but ViTPose-H costs 41 s per minute of video on T4.</div>
+            <div class="grid mt-12" style="grid-template-columns:repeat(3,1fr);gap:8px">
+              <div class="frame" data-scene="day" data-seed="3" data-cam="cam0" data-ts="11-17 15:20:04" data-dist="1.8" data-alert data-occl data-px=".6"></div>
+              <div class="frame" data-scene="day" data-seed="11" data-cam="cam1" data-ts="11-16 09:41:55" data-dist="2.4" data-px=".7"></div>
+              <div class="frame" data-scene="night" data-seed="5" data-cam="cam2" data-ts="11-15 04:12:30" data-dist="1.2" data-alert data-px=".52"></div>
+            </div>
+            <div class="row mt-8 small"><span class="prov real">ViTPose-H · real</span><span class="prov real">SAM 2-S · real</span><span class="tag">code 7ac1e90</span><a href="#">diff</a><a href="#">raw log</a></div>
+          </div>
+        </div>
+        <div class="entry"><span class="ic avatar priya sm">PR</span>
+          <div class="small"><b>Priya</b> <span class="faint">11:02 · replying to #3 latency</span></div>
+          <div class="bubble me small">ViTPose-H won't fit the T4 budget. Try RTMPose-m, and only run pose on frames where a forklift is within 5 m.</div>
+          <div class="receipt mt-4"><span class="done">✓ queued 11:02</span><span class="done">✓ read 11:09 (after training step)</span><span class="done">✓ interpretation confirmed 11:20</span><span class="done">✓ acted on in #4</span></div>
+        </div>
+        <div class="entry"><span class="ic avatar agent sm">E4</span>
+          <div class="small"><b>Engineer</b> <span class="faint">11:10 · interpretation</span></div>
+          <div class="bubble small">I'll replace ViTPose-H with RTMPose-m and add a gate: run pose only on frames where the tracked forklift box is within ~5 m of a person box (coarse estimate from the homography). Detector and segmenter unchanged. I expect F1 within ±1 pt and p95 under 20 s. <b>I will not change the eval or the 2 m rule.</b></div>
+          <div class="row small mt-4"><span class="pill good">✓ Priya: "yes"</span></div>
+        </div>
+        <div class="entry"><span class="ic avatar agent sm">E4</span>
+          <div class="row small"><b>Submission #4</b><span class="faint">12:40</span><span class="pill">dev F1 0.84</span><span class="pill good">p95 18 s / min ✓</span><span class="pill accent">responds to Priya 11:02</span></div>
+          <div class="card pad mt-8 small"><span class="faint">Hypothesis</span> · RTMPose-m with a 5 m gate keeps F1 within 1 pt at T4 latency. <br><span class="faint">Result</span> · F1 0.84 <span class="muted">(±0)</span> · p95 41 → 18 s · cost $0.06 / video-h. <br><span class="faint">Next</span> · Try temporal smoothing of keypoints to cut 3 jitter false alarms.</div>
+        </div>
+        <div class="entry"><span class="ic avatar agent sm">E4</span><div class="small"><b>Now</b> <span class="faint">· training keypoint smoother (epoch 3/10) · ETA 25 min</span></div></div>
+
+        <div class="composer mt-8">
+          <div class="row small mb-8"><span class="faint">To</span><span class="pill outline"><span class="cand c4" style="width:20px;height:16px;font-size:10px">C4</span> this Engineer</span><span class="pill outline">or all Engineers</span><span class="spacer"></span><span class="faint">Delivered at the agent's next step · not an interrupt</span></div>
+          <div class="ph">Steer, add context, or ask why…</div>
+          <div class="row"><span class="faint small">Messages about eval data become an eval revision proposal.</span><span class="spacer"></span><button class="btn sm primary">Send</button></div>
+        </div>
+      </div>
+      <div class="col gap-16" style="position:sticky;top:56px">
+        <div class="card pad">
+          <h4>Session</h4>
+          <dl class="kv mt-8 small"><dt>State</dt><dd><span class="pill info">● training</span></dd><dt>Best</dt><dd>dev F1 0.84 (#3, #4)</dd><dt>Spend</dt><dd>$9.20 / $14 · tokens $6.10, teacher $3.10</dd><dt>GPU</dt><dd>2.1 h on 1× A10G</dd><dt>Submissions</dt><dd>4 · next in ~25 min</dd></dl>
+          <svg class="spark mt-12" data-values="0.74,0.81,0.84,0.84" data-color="#ee7fac" data-min="0.6" data-max="0.95" data-ref="0.75" data-reflabel="min 0.75" data-w="300" data-h="60" data-xn="6"></svg>
+        </div>
+        <div class="card pad">
+          <h4>Pipeline (#4)</h4>
+          <div class="col gap-4 mt-8 small">
+            <div class="row"><span>frame_sampler 3 fps</span></div>
+            <div class="row"><span>detector</span><span class="spacer"></span><span class="prov real">YOLO11-m</span></div>
+            <div class="row"><span>pose_estimator</span><span class="spacer"></span><span class="prov real">RTMPose-m</span></div>
+            <div class="row"><span>segmenter</span><span class="spacer"></span><span class="prov real">SAM 2-S</span></div>
+            <div class="row"><span>homography</span><span class="spacer"></span><span class="faint">cam sidecars</span></div>
+            <div class="row"><span>rule_engine &lt; 2.0 m</span></div>
+            <div class="row"><span>temporal_merger</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. AGENT QUESTION ============ -->
+  <section class="screen" data-screen="ask" data-title="6 Agent question">
+    <div class="crumbs">Inbox · Dana Ortiz's view</div>
+    <div class="pagehead"><div><h1>Is the yard lane 3.5 m wide?</h1><div class="muted mt-4"><span class="cand c1">C1</span> Engineer · asked 12:05 · routed to Dana (domain question) · <b>does not block</b>: C1 keeps working on cams 0–2</div></div><span class="spacer"></span><span class="pill warn">default applies in 1 h 50 m</span></div>
+    <div class="split">
+      <div class="card">
+        <div class="bd">
+          <div class="frame" data-scene="yard" data-rain="1" data-seed="31" data-cam="cam3" data-camname="yard" data-ts="2026-11-16 07:58:03" data-lane="1" data-boxes="none" data-person="none" data-fx=".44"></div>
+          <p class="mt-12">The yard camera (cam3) has no calibration file, so I can't convert pixels to metres. I can estimate it from the yellow lane markings highlighted above if I know their real width. From the pixels I estimate <b>3.5 m</b>, but a 0.5 m error there shifts distances by ~14%, which would move about 6 events across the 2 m threshold.</p>
+          <div class="q">
+            <div class="strong small">Options</div>
+            <span class="opt">Lane is 3.5 m, use it</span>
+            <span class="opt sel">Lane is a different width…</span>
+            <span class="opt">Exclude cam3 from alerts for now <span class="pill accent" style="margin-left:4px">recommended default</span></span>
+            <span class="opt">I'll upload a calibration file</span>
+            <div class="field mt-12">Lanes in the yard are 3.0 m, painted last spring. I'll send the CAD drawing tomorrow.</div>
+          </div>
+          <div class="row mt-12"><button class="btn primary" data-go="brief">Send answer</button><button class="btn" data-toast="Snoozed until 15:00 batch">Not now</button><span class="spacer"></span><span class="small faint">Your answer goes to C1 and is visible to all Engineers.</span></div>
+        </div>
+      </div>
+      <div class="col gap-16">
+        <div class="card pad small">
+          <h4>If nobody answers</h4>
+          <p class="mt-8">At 16:05 C1 will <b>exclude cam3 from the 2 m rule</b> and report cam3 coverage as a known gap. You can reopen this later; the agent re-runs the affected submission.</p>
+          <h4 class="mt-16">Why you</h4>
+          <p class="mt-8">Questions tagged <span class="tag">domain/site</span> go to the domain expert. Priya sees it in "waiting on others".</p>
+          <h4 class="mt-16">Context</h4>
+          <p class="mt-8">cam3: 31 clips, 9 with rain. 5 of 36 dev clips are cam3; it is the lowest-scoring slice for every candidate.</p>
+        </div>
+        <div class="phone-note small">
+          <div class="row"><div class="logo" style="width:18px;height:18px;font-size:10px">A</div><b>AutoPipe</b><span class="spacer"></span><span class="faint">12:05</span></div>
+          <div class="mt-4"><b>Dock B · question for you</b><br>Is the yellow yard lane 3.5 m wide? Not blocking. Default in 4 h.</div>
+          <div class="row mt-8"><span class="pill outline">3.5 m</span><span class="pill outline">Other…</span><span class="pill outline">Open</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7. BUDGET REQUEST ============ -->
+  <section class="screen" data-screen="budget" data-title="7 Budget request">
+    <div class="crumbs">Dock B forklift · Decisions</div>
+    <div class="pagehead"><div><h1><span class="cand c2" style="width:30px;height:26px;font-size:13px;vertical-align:3px">C2</span> Raise budget from $35 to $55?</h1><div class="muted mt-4">Paused at its ceiling 0 h 23 m ago · sandbox snapshotted, GPU released · <b>blocks C2 only</b> · routed to Priya (spend)</div></div><span class="spacer"></span><span class="pill warn">⏸ paused · $0 accruing</span></div>
+    <div class="split">
+      <div class="col gap-16">
+        <div class="card pad">
+          <h4>Agent's case</h4>
+          <p class="mt-8" style="font-size:14px">Night recall is still the main error source (0.83 vs 0.92 day). Adding 1,400 night frames gave +4.1 pts. I want to teacher-label <b>2,800 more night frames</b> from cam1/cam2 (excluding the retrofit window) and retrain. I expect <b>+2 to +4 pts</b> overall. If the first 1,400 give &lt; 1 pt, I'll stop and keep #6.</p>
+          <div class="grid mt-12" style="grid-template-columns:repeat(4,1fr)">
+            <div class="stat"><div class="v">0.88</div><div class="l">best dev F1 (#6)</div></div>
+            <div class="stat"><div class="v">+17</div><div class="l">pts vs baseline 0.58 (dev)</div></div>
+            <div class="stat"><div class="v">$20</div><div class="l">requested</div></div>
+            <div class="stat"><div class="v">2.5 h</div><div class="l">extra wall clock</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="hd"><h3>Where the $35 went</h3></div>
+          <table class="t"><tbody>
+            <tr><td>Teacher labelling (Grounding DINO-L + SAM 2, 5,600 frames)</td><td class="r num">$24.80</td></tr>
+            <tr><td>Agent tokens (reasoning, code, reading failures)</td><td class="r num">$10.20</td></tr>
+            <tr><td class="muted">GPU (fine-tuning, 4.6 h A10G, metered separately)</td><td class="r num muted">4.6 GPU-h</td></tr>
+          </tbody></table>
+        </div>
+        <div class="card pad">
+          <div class="row"><h4>Trajectory</h4><span class="spacer"></span><div class="legend"><span><i style="background:var(--c2)"></i>C2 dev F1</span><span><i style="background:#8b8a84;height:1px"></i>min acceptable 0.75</span></div></div>
+          <svg class="spark mt-8" data-values="0.71,0.79,0.80,0.84,0.84,0.88" data-color="#00b894" data-min="0.6" data-max="0.95" data-ref="0.75" data-w="640" data-h="90" data-sw="2" data-r="3.5"></svg>
+          <div class="row small faint"><span>#1</span><span class="spacer"></span><span>#6</span></div>
+        </div>
+      </div>
+      <div class="col gap-16" style="position:sticky;top:56px">
+        <div class="card pad">
+          <h4>Decide</h4>
+          <div class="q" style="background:#fff">
+            <span class="opt">Raise to $55 (+$20)</span>
+            <span class="opt sel">Raise to $45 (+$10)</span>
+            <span class="opt">Stop, keep #6</span>
+          </div>
+          <div class="field mt-12 small">Label 1,400 night frames, not 2,800. Check gain before asking again.</div>
+          <div class="small muted mt-8">Your note becomes C2's first message on resume; you'll see its interpretation.</div>
+          <div class="row mt-12"><button class="btn primary" data-go="brief">Raise to $45 &amp; resume</button></div>
+          <hr>
+          <div class="small"><b>Run after this:</b> $73.20 committed of $120 · reserve $46.80</div>
+          <div class="meter mt-4"><i style="width:61%"></i></div>
+          <div class="small faint mt-8">Default if no answer in 12 h: stop C2, keep #6 as its final submission.</div>
+        </div>
+        <div class="card pad small"><h4>Your recent budget decisions</h4><p class="mt-8">3 approved, 1 reduced, 0 denied this month. <span class="faint">Shown so approvals stay deliberate.</span></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8a. GATE 2 BLIND CHECK ============ -->
+  <section class="screen" data-screen="gate2-blind" data-title="8a Gate 2 blind check">
+    <div class="crumbs">Dock B forklift · Gate 2</div>
+    <div class="pagehead"><div><h1>Approve the winner for export</h1><div class="muted mt-4">Before you see any test numbers: 5 clips where the two finalists disagree. Pick the output you think is right.</div></div></div>
+    <div class="stepper"><div class="cur"><div class="n">1 · Blind spot-check</div><div class="small muted">clip 3 of 5</div></div><div><div class="n">2 · Evidence</div><div class="small muted">test split revealed</div></div><div><div class="n">3 · Provenance</div><div class="small muted">models, data, code</div></div><div><div class="n">4 · Decide</div><div class="small muted">approve / reject / one more round</div></div></div>
+    <div class="split">
+      <div class="card">
+        <div class="hd"><span class="strong">Clip 3 of 5</span><span class="tag">test · cam0 · day</span><span class="spacer"></span><span class="faint small">outputs are shuffled and unlabeled</span></div>
+        <div class="bd">
+          <div class="vs">
+            <div class="pick"><div class="row mb-8"><b>Output A</b><span class="spacer"></span><span class="pill bad">alert 11:40:02–11:40:06</span></div>
+              <div class="frame" data-scene="day" data-seed="17" data-cam="cam0" data-ts="test · 11:40:03" data-dist="0.6" data-alert data-op data-px=".55"></div>
+              <div class="small muted mt-8">Raises an alert: "person 0.6 m from forklift".</div></div>
+            <div class="pick sel"><div class="row mb-8"><b>Output B</b><span class="spacer"></span><span class="pill">no alert</span></div>
+              <div class="frame" data-scene="day" data-seed="17" data-cam="cam0" data-ts="test · 11:40:03" data-op data-px=".55" data-boxes="none"></div>
+              <div class="small muted mt-8">No event in this window.</div></div>
+          </div>
+          <div class="row mt-16"><span class="small muted">Which is right?</span><button class="btn">A</button><button class="btn primary">B</button><button class="btn ghost">Can't tell</button><span class="spacer"></span><button class="btn" data-go="gate2">Next clip →</button></div>
+        </div>
+      </div>
+      <div class="col gap-16">
+        <div class="card pad small">
+          <h4>Why this step</h4>
+          <p class="mt-8">Approving after looking at a big green number is easy. Judging 5 disagreements first tells you, in 2 minutes, whether the metric matches what you'd call right on your own floor. Your picks are recorded, not scored against you.</p>
+          <h4 class="mt-16">So far</h4>
+          <p class="mt-8">Clip 1: you agreed with the winner. Clip 2: you agreed with the winner. Revealed after all 5.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8. GATE 2 ============ -->
+  <section class="screen" data-screen="gate2" data-title="8b Gate 2 evidence">
+    <div class="crumbs">Dock B forklift · Gate 2</div>
+    <div class="pagehead"><div><h1>Approve the winner for export</h1><div class="muted mt-4">Stop rule met at 19:12 · approver Priya · co-sign Dana (failure cases) · eval <span class="tag">v2 · 9f3c…e1</span></div></div></div>
+    <div class="stepper"><div class="done"><div class="n">1 · Blind spot-check ✓</div><div class="small muted">4 of 5 agreed with C2</div></div><div class="cur"><div class="n">2 · Evidence</div><div class="small muted">test split revealed</div></div><div><div class="n">3 · Provenance</div><div class="small muted">models, data, code</div></div><div><div class="n">4 · Decide</div><div class="small muted">approve / reject / one more round</div></div></div>
+    <div class="split">
+      <div class="col gap-16">
+        <div class="card pad">
+          <div class="row"><h3>Winner <span class="cand c2" style="vertical-align:1px">C2</span> Distilled RT-DETR-s #7 vs baseline <span class="cand c0" style="vertical-align:1px">C0</span></h3></div>
+          <div class="grid mt-12" style="grid-template-columns:repeat(4,1fr)">
+            <div class="stat"><div class="v">0.86</div><div class="l">test event F1 · 95% CI 0.81–0.90</div></div>
+            <div class="stat"><div class="v faint">0.55</div><div class="l">baseline test F1 · CI 0.47–0.62</div></div>
+            <div class="stat"><div class="v">9.2 s</div><div class="l">p95 per min video · T4 (limit 30)</div></div>
+            <div class="stat"><div class="v">$0.07</div><div class="l">per video-hour (limit $0.50)</div></div>
+          </div>
+          <div class="small muted mt-12">Dev 0.89 → test 0.86: gap of 3 pts, within the expected range for 24 test clips. Precision 0.89 · recall 0.83.</div>
+        </div>
+        <div class="card">
+          <div class="hd"><h3>Per slice (test)</h3><span class="faint small">where it is weaker</span></div>
+          <table class="t slice"><thead><tr><th>Slice</th><th class="r">Clips</th><th>C2 F1</th><th class="r">C0 F1</th></tr></thead><tbody>
+            <tr><td>Day</td><td class="r num">17</td><td><span class="meter good"><i style="width:90%"></i></span><span class="num">0.90</span></td><td class="r num faint">0.61</td></tr>
+            <tr><td>Night (IR)</td><td class="r num">7</td><td><span class="meter good"><i style="width:79%"></i></span><span class="num">0.79</span></td><td class="r num faint">0.41</td></tr>
+            <tr><td>cam0 · dock doors</td><td class="r num">7</td><td><span class="meter good"><i style="width:91%"></i></span><span class="num">0.91</span></td><td class="r num faint">0.60</td></tr>
+            <tr><td>cam3 · yard</td><td class="r num">5</td><td><span class="meter warn"><i style="width:71%"></i></span><span class="num">0.71</span> <span class="pill warn">below 0.75</span></td><td class="r num faint">0.44</td></tr>
+          </tbody></table>
+        </div>
+        <div class="card">
+          <div class="hd"><h3>Failure cases</h3><span class="faint small">21 errors on test, clustered by the Reporter · Dana co-signs this section</span></div>
+          <div class="bd">
+            <div class="failgrid">
+              <div><div class="frame" data-scene="day" data-seed="41" data-cam="cam1" data-ts="test · 03:12" data-occl data-dist="1.7" data-px=".62"></div><div class="small mt-4"><b>Occluded by racking</b> · 11 misses</div><div class="tiny faint">Person's feet hidden; distance over-estimated.</div></div>
+              <div><div class="frame" data-scene="day" data-seed="17" data-cam="cam0" data-ts="test · 11:40" data-dist="0.6" data-alert data-op data-px=".55"></div><div class="small mt-4"><b>Operator dismounting</b> · 6 false alarms</div><div class="tiny faint">Spec says operator on vehicle is excluded; stepping off is ambiguous.</div></div>
+              <div><div class="frame" data-scene="yard" data-rain="1" data-glare="1" data-seed="9" data-cam="cam3" data-ts="test · 06:03" data-dist="1.9" data-alert data-px=".6"></div><div class="small mt-4"><b>Wet-floor reflections, cam3</b> · 4 false alarms</div><div class="tiny faint">Reflection detected as a second person.</div></div>
+            </div>
+            <div class="callout warn mt-12 small"><b>Dana, is "operator dismounting" an alert?</b> If yes, these 6 are correct and the spec should say so. <a href="#">Answer</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="col gap-16" style="position:sticky;top:56px">
+        <div class="card pad">
+          <h4>Provenance</h4>
+          <div class="col gap-4 mt-8 small">
+            <div class="row">detector<span class="spacer"></span><span class="prov real">RT-DETR-s ft · Apache-2.0</span></div>
+            <div class="row">tracker<span class="spacer"></span><span class="prov real">ByteTrack</span></div>
+            <div class="row">homography<span class="spacer"></span><span class="faint">3 sidecars + cam3 lanes 3.0 m (Dana)</span></div>
+            <div class="row">teacher (training only)<span class="spacer"></span><span class="prov real">Grounding DINO-L</span></div>
+            <div class="row">no simulated blocks<span class="spacer"></span><span class="pill good">✓</span></div>
+          </div>
+          <hr>
+          <div class="check"><span class="box on">✓</span><div class="small">Train/eval overlap check passed (0 of 5,600 frames from eval clips)</div></div>
+          <div class="check"><span class="box on">✓</span><div class="small">Rebuilt from manifest; outputs match (code <span class="tag">c91e4d2</span>)</div></div>
+          <div class="check"><span class="box on">✓</span><div class="small">Blind spot-check done (Priya 4/5)</div></div>
+          <div class="check"><span class="box pending"></span><div class="small">Dana co-sign on failure cases <span class="faint">· pending</span></div></div>
+        </div>
+        <div class="card pad">
+          <h4>Decide</h4>
+          <div class="field mt-8 small" style="min-height:52px">Rationale (goes in the report)…</div>
+          <div class="col mt-12">
+            <button class="btn primary" disabled title="Waiting for Dana's co-sign">Approve &amp; export</button>
+            <button class="btn" data-toast="Opens a budget card scoped to cam3 reflections">One more round on: cam3 reflections…</button>
+            <button class="btn danger" data-toast="Reject requires a reason">Reject</button>
+          </div>
+          <div class="small faint mt-8">Test split has now been seen. Another round re-seals it and adds 10 new held-out clips.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9. FEEDBACK ============ -->
+  <section class="screen" data-screen="feedback" data-title="9 Post-deploy feedback">
+    <div class="crumbs">Dock B forklift · Production feedback</div>
+    <div class="pagehead"><div><h1>Production feedback</h1><div class="muted mt-4">Deployed Nov 21 as <span class="tag">autopipe/dock-b-forklift:1.0</span> · 1,204 alerts this week · 14 flagged</div></div><span class="spacer"></span><button class="btn primary" data-toast="12 items sent to Dana for confirmation (Gate 1 style)">Confirm 12 → eval_v3</button></div>
+    <div class="split">
+      <div class="col gap-16">
+        <div class="card">
+          <div class="hd"><h3>Flag clusters</h3><span class="faint small">grouped by the Researcher; you confirm labels before they enter eval</span></div>
+          <table class="t">
+            <thead><tr><th>Cluster</th><th class="r">Flags</th><th>Kind</th><th>Example</th><th>Suggested action</th></tr></thead>
+            <tbody>
+              <tr><td><b>Forklift parked behind racking, person walks past</b><div class="small muted">2D boxes overlap; floor distance ~3.5 m</div></td><td class="r num">7</td><td><span class="pill bad">false alarm</span></td><td style="width:150px"><div class="frame" data-scene="day" data-seed="51" data-cam="cam1" data-ts="11-26 10:14" data-dist="1.9" data-alert data-fs=".8" data-fy=".6" data-px=".52"></div></td><td class="small">Add to eval; likely homography error at aisle end</td></tr>
+              <tr><td><b>Person crouching next to pallet jack</b><div class="small muted">not detected as person</div></td><td class="r num">5</td><td><span class="pill warn">miss</span></td><td><div class="frame" data-scene="night" data-seed="52" data-cam="cam2" data-ts="11-27 03:40" data-dist="1.1" data-ps=".6" data-px=".56"></div></td><td class="small">Add to eval + training</td></tr>
+              <tr><td><b>Duplicate alert for one event</b><div class="small muted">gap &gt; 1 s in track</div></td><td class="r num">2</td><td><span class="pill">other</span></td><td class="small faint">—</td><td class="small">Merger setting; no eval change</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card pad">
+          <h4>Impact preview</h4>
+          <p class="small mt-8">Re-scoring finalists on <span class="tag">eval_v3</span> (60 + 12 clips) costs nothing new: shipped C2 #7 <b>0.86 → 0.81</b>, C4 #5 0.84 → 0.82, C1 #4 0.81 → 0.77. The ranking holds.</p>
+          <div class="row"><button class="btn" data-toast="Budget card created: $25 focused run on 2 clusters">Start focused run on these clusters ($25)…</button></div>
+        </div>
+      </div>
+      <div class="col gap-16">
+        <div class="card pad small">
+          <h4>How flags arrive</h4>
+          <p class="mt-8">Each alert links to a one-tap "wrong?" page; the HTTP API returns a <span class="tag">feedback_uri</span> per event. Dana flagged 11, the night supervisor 3.</p>
+        </div>
+        <div class="phone-note small">
+          <div class="frame" data-scene="day" data-seed="51" data-cam="cam1" data-ts="11-26 10:14" data-dist="1.9" data-alert data-fs=".8" data-fy=".6" data-px=".52"></div>
+          <div class="mt-8"><b>Proximity alert · aisle 3 · 10:14</b></div>
+          <div class="row mt-8"><span class="pill outline">✓ Correct</span><span class="pill bad">✕ Not 2 m</span><span class="pill outline">Missed one</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </main>
+</div>
+<script src="assets/mock.js"></script>
+</body>
+</html>

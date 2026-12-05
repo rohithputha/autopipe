@@ -75,6 +75,13 @@ class RunCreate(BaseModel):
     max_rounds: int = 2
     parallelism: int = 2
     backend: str = "local"  # local | docker
+    # catalog: offline research + block pipelines. agentic: a Researcher agent proposes approaches and one Engineer
+    # agent per approach writes and iterates real code (needs Claude credentials; see autopipe/research/).
+    research_mode: str = Field("catalog", pattern="^(catalog|agentic)$")
+    agent_budget_usd: float | None = None  # per Engineer session; default: 90% of the API budget split evenly
+    researcher_budget_usd: float | None = None
+    max_submissions: int = 8  # per Engineer
+    agent_wall_hours: float | None = None  # default: 90% of the remaining wall-clock budget
 
 
 class BudgetUsage(BaseModel):

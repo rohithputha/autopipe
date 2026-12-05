@@ -84,6 +84,45 @@ run_events = Table(
     Column("data_json", JSON),
 )
 
+# One row per agent session (researcher or engineer) of a run.
+agent_sessions = Table(
+    "agent_sessions", metadata,
+    Column("id", String(40), primary_key=True),
+    Column("run_id", String(40), index=True),
+    Column("candidate_id", String(80)),
+    Column("kind", String(16)),  # researcher | engineer
+    Column("platform", String(24)),
+    Column("session_id", String(120)),
+    Column("status", String(24)),  # starting | running | waiting_human | budget_paused | finished | failed | stopped
+    Column("budget_usd", Float, default=0.0),
+    Column("cost_usd", Float, default=0.0),
+    Column("submissions", Integer, default=0),
+    Column("best_dev", Float),
+    Column("trace_url", Text),
+    Column("workspace", Text),
+    Column("last_message", Text),
+    Column("data_json", JSON),
+    Column("created_at", DateTime(timezone=True)),
+    Column("updated_at", DateTime(timezone=True)),
+)
+
+# Human <-> agent channel. direction "to_agent": message | interrupt | budget (queued until delivered);
+# direction "from_agent": question (open until answered) | note.
+agent_messages = Table(
+    "agent_messages", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("run_id", String(40), index=True),
+    Column("agent_id", String(40), index=True),
+    Column("direction", String(12)),
+    Column("kind", String(16)),
+    Column("text", Text),
+    Column("answer", Text),
+    Column("status", String(16)),  # pending | delivered | open | answered | expired
+    Column("data_json", JSON),
+    Column("ts", DateTime(timezone=True)),
+    Column("answered_at", DateTime(timezone=True)),
+)
+
 
 def now() -> datetime:
     return datetime.now(UTC)
@@ -179,6 +218,70 @@ class DB:
             rows = c.execute(select(run_events).where(run_events.c.run_id == run_id, run_events.c.id > after_id)
                              .order_by(run_events.c.id)).mappings().all()
         return [dict(r) for r in rows]
+
+    # ------------------------------------------------------------------ agents
+    def create_agent(self, run_id: str, candidate_id: str, kind: str, platform: str, budget_usd: float,
+                     **fields: Any) -> str:
+        aid = new_id("agt")
+        with self.engine.begin() as c:
+            c.execute(insert(agent_sessions).values(id=aid, run_id=run_id, candidate_id=candidate_id, kind=kind,
+                                                    platform=platform, status="starting", budget_usd=budget_usd,
+                                                    cost_usd=0.0, submissions=0, created_at=now(), updated_at=now(),
+                                                    data_json={}, **fields))
+        return aid
+
+    def update_agent(self, agent_id: str, **fields: Any) -> None:
+        with self.engine.begin() as c:
+            c.execute(update(agent_sessions).where(agent_sessions.c.id == agent_id).values(updated_at=now(),
+                                                                                          **fields))
+
+    def get_agent(self, agent_id: str) -> dict[str, Any]:
+        with self.engine.connect() as c:
+            row = c.execute(select(agent_sessions).where(agent_sessions.c.id == agent_id)).mappings().first()
+        if row is None:
+            raise KeyError(f"agent {agent_id} not found")
+        return dict(row)
+
+    def list_agents(self, run_id: str) -> list[dict[str, Any]]:
+        with self.engine.connect() as c:
+            rows = c.execute(select(agent_sessions).where(agent_sessions.c.run_id == run_id)
+                             .order_by(agent_sessions.c.created_at)).mappings().all()
+        return [dict(r) for r in rows]
+
+    def add_agent_message(self, run_id: str, agent_id: str, direction: str, kind: str, text: str,
+                          data: dict[str, Any] | None = None) -> int:
+        status = "pending" if direction == "to_agent" else ("open" if kind == "question" else "delivered")
+        with self.engine.begin() as c:
+            r = c.execute(insert(agent_messages).values(run_id=run_id, agent_id=agent_id, direction=direction,
+                                                        kind=kind, text=text, status=status, ts=now(),
+                                                        data_json=json.loads(json.dumps(data or {}, default=str))))
+        pk = r.inserted_primary_key
+        assert pk is not None
+        return int(pk[0])
+
+    def agent_messages(self, run_id: str, agent_id: str | None = None, direction: str | None = None,
+                       status: str | None = None) -> list[dict[str, Any]]:
+        q = select(agent_messages).where(agent_messages.c.run_id == run_id)
+        if agent_id:
+            q = q.where(agent_messages.c.agent_id == agent_id)
+        if direction:
+            q = q.where(agent_messages.c.direction == direction)
+        if status:
+            q = q.where(agent_messages.c.status == status)
+        with self.engine.connect() as c:
+            rows = c.execute(q.order_by(agent_messages.c.id)).mappings().all()
+        return [dict(r) for r in rows]
+
+    def get_agent_message(self, msg_id: int) -> dict[str, Any]:
+        with self.engine.connect() as c:
+            row = c.execute(select(agent_messages).where(agent_messages.c.id == msg_id)).mappings().first()
+        if row is None:
+            raise KeyError(f"message {msg_id} not found")
+        return dict(row)
+
+    def update_agent_message(self, msg_id: int, **fields: Any) -> None:
+        with self.engine.begin() as c:
+            c.execute(update(agent_messages).where(agent_messages.c.id == msg_id).values(**fields))
 
 
 def _tz(row: dict[str, Any]) -> dict[str, Any]:

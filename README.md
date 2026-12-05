@@ -46,6 +46,7 @@ become available.
 | `autopipe/registry/` | model registry (`registry://name@version`); fine-tunes are registered with their lineage |
 | `autopipe/evals/` | metrics (event F1, mAP, accuracy and time error, recall@k, judge F1), eval-set versioning, harness |
 | `autopipe/agents/` | `spec_agent`, `research_agent`, `eval_builder`, `experiment_agent`, `reporter` (prompt/tools/agent/schemas) |
+| `autopipe/research/` | agentic research (decision 0015): agent platform (Managed Agents / scripted), Researcher + Engineer supervisors, candidate contract, scoring with a hidden test split |
 | `autopipe/orchestrator/` | run state machine (`engine.py`) and budgeted scheduler (`scheduler.py`) |
 | `autopipe/runner/` | `JobBackend`: local processes or Docker containers (no network, resource limits) |
 | `autopipe/packager/` | export: pinned pipeline, models, provenance, expected outputs, Dockerfile, HTTP server |
@@ -53,6 +54,36 @@ become available.
 | `web/` | Next.js UI and Playwright e2e test |
 | `examples/` | the five example tasks (§13): spec, data, reference labels, reference pipeline, expected score |
 | `fixtures/` | tiny golden inputs and expected outputs |
+
+## Agentic research (`research_mode: agentic`)
+
+Instead of picking from the catalog, a Researcher agent searches the web and proposes 3-6 approaches. Then one
+long-running Engineer agent per approach writes real code (a `predict.py` directory, see
+`autopipe/research/contract.py`), submits it, reads its dev-split scores and failure cases, and iterates. The platform
+scores every submission in a sandboxed job, logs it as an experiment, and picks the winner on a hidden test split
+the agents never see. The winning code is exported with a small HTTP server and a Dockerfile.
+
+```bash
+autopipe new --description "..." --data ./data --research agentic --agent-budget-usd 15 --drive
+```
+
+Humans steer through the API (and, later, the UI; see `docs/design/interaction/`):
+
+| | |
+|---|---|
+| `GET /runs/{id}/agents` | each agent's status, spend vs. budget, submissions, best dev score, Console trace link |
+| `POST /runs/{id}/agents/{agent}/message` | a message delivered to the live session ("try a smaller pose model") |
+| `POST /runs/{id}/agents/{agent}/interrupt` | stop what it is doing now |
+| `POST /runs/{id}/agents/{agent}/budget` | raise a paused agent's hard spend limit (within the run budget) |
+| `GET /runs/{id}/questions`, `POST .../questions/{q}/answer` | the inbox of `ask_human` questions |
+
+Sessions run on Claude Managed Agents. They need `ANTHROPIC_API_KEY` and `AUTOPIPE_OFFLINE` unset. Set
+`AUTOPIPE_MA_SANDBOX=self_hosted` with `AUTOPIPE_MA_ENVIRONMENT_ID` and `ANTHROPIC_ENVIRONMENT_KEY` to run agents'
+tools on your own GPU host. Caveats:
+- **The live Managed Agents path is untested.** Tests drive the whole loop with scripted agents (`ScriptedPlatform`)
+  and check the API calls against the SDK through a mocked HTTP transport. No run against the real service yet.
+- Scoring runs agent-written `setup.sh` / `pip install` with network access. With the `local` backend that is your
+  machine: use `--backend docker` for anything real.
 
 ## Milestones (SPEC §11) and their checks
 
@@ -77,6 +108,6 @@ check list is in `.github/workflows/ci.yml` and `CLAUDE.md`.
   classical-CV / pattern stand-ins marked `simulated: true`, and the example data is generated synthetically with exact
   ground truth (decision 0002). This makes the whole loop reproducible in CI, but the scores show the machinery working,
   not real-world model quality. Real backends (Claude, YOLO, faster-whisper) are registered and used when available.
-- The Research Agent does not search papers live in v1 (decision 0006).
+- In `catalog` mode the Research Agent does not search papers live (decision 0006); `agentic` mode does.
 - Compute budgets meter job wall time × GPUs (decision 0003). Postgres is supported but SQLite is the default
   (decision 0004).

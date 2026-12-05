@@ -74,7 +74,20 @@ def run_sleep(cfg: dict[str, Any], job_dir: Path, prog: Progress) -> dict[str, A
     return {"slept": cfg.get("seconds", 1.0)}
 
 
-KINDS = {"experiment": run_experiment, "finetune": run_finetune, "sleep": run_sleep}
+def run_code_prepare(cfg: dict[str, Any], job_dir: Path, prog: Progress) -> dict[str, Any]:
+    from autopipe.research.scoring import prepare_job
+
+    return prepare_job(cfg, job_dir)
+
+
+def run_code_predict(cfg: dict[str, Any], job_dir: Path, prog: Progress) -> dict[str, Any]:
+    from autopipe.research.scoring import predict_job
+
+    return predict_job(cfg, job_dir)
+
+
+KINDS = {"experiment": run_experiment, "finetune": run_finetune, "sleep": run_sleep,
+         "code_prepare": run_code_prepare, "code_predict": run_code_predict}
 
 
 def main(job_dir_arg: str) -> int:

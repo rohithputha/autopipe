@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoPipe · Model C: Decision Inbox</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  .inbox { display: grid; grid-template-columns: 210px 400px minmax(0, 1fr); min-height: calc(100vh - 36px); }
+  .list { border-right: 1px solid var(--line); background: var(--surface); }
+  .list .lh { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  .item { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .item:hover { background: var(--surface-2); }
+  .item.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .item.done { opacity: .55; }
+  .item .t { font-weight: 600; font-size: 13px; }
+  .item .s { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .item .m { font-size: 11px; color: var(--text-3); text-align: right; white-space: nowrap; }
+  .ico { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; }
+  .ico.budget { background: var(--warn-soft); color: var(--warn); } .ico.ask { background: var(--violet-soft); color: var(--violet); }
+  .ico.gate { background: var(--accent-soft); color: var(--accent-ink); } .ico.alert { background: var(--bad-soft); color: var(--bad); }
+  .ico.digest { background: var(--sunken); color: var(--text-2); } .ico.plan { background: var(--good-soft); color: var(--good); }
+  .detail { padding: 24px 32px 48px; max-width: 820px; }
+  .dcard { background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+  .dcard .sec { padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .dcard .sec:last-child { border-bottom: 0; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .facts > div { padding: 10px 12px; border-right: 1px solid var(--line); }
+  .facts > div:last-child { border-right: 0; }
+  .facts .l { font-size: 11px; color: var(--text-3); }
+  .facts .v { font-weight: 600; margin-top: 2px; }
+  .choice { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; cursor: pointer; margin-top: 8px; }
+  .choice.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .choice .rb { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--line-strong); flex: none; }
+  .choice.sel .rb { border: 5px solid var(--accent); }
+  .phones { display: flex; gap: 40px; justify-content: center; padding: 32px 24px 48px; flex-wrap: wrap; }
+  .phone { width: 300px; height: 620px; border-radius: 42px; background: #111; padding: 12px; box-shadow: var(--shadow-lg); position: relative; }
+  .phone .scr { width: 100%; height: 100%; border-radius: 32px; overflow: hidden; background: #f6f6f4; position: relative; display: flex; flex-direction: column; }
+  .phone .notch { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 90px; height: 24px; background: #111; border-radius: 14px; z-index: 3; }
+  .phone .sb { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; font-size: 12px; font-weight: 600; }
+  .phone .scr.lock { background: linear-gradient(160deg, #2c3a55, #4a3d6b 60%, #2a2f45); color: #fff; }
+  .lock .time { text-align: center; font-size: 64px; font-weight: 300; letter-spacing: -2px; margin-top: 30px; }
+  .lock .date { text-align: center; font-size: 14px; opacity: .8; }
+  .push { margin: 12px; background: rgba(255,255,255,.86); color: #1c1c1a; border-radius: 18px; padding: 12px 14px; font-size: 12.5px; backdrop-filter: blur(10px); }
+  .push + .push { margin-top: 0; }
+  .push .a { display: flex; gap: 6px; margin-top: 8px; }
+  .push .a span { flex: 1; text-align: center; background: rgba(0,0,0,.06); border-radius: 8px; padding: 5px 0; font-weight: 600; font-size: 12px; }
+  .mhead { padding: 4px 16px 10px; }
+  .mbody { padding: 0 14px; flex: 1; overflow: hidden; }
+  .mfoot { padding: 12px 14px 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mfoot button { border: 0; border-radius: 12px; padding: 12px 0; font: inherit; font-weight: 650; font-size: 13px; }
+  .phone-cap { text-align: center; font-size: 12.5px; color: var(--text-2); margin-top: 14px; max-width: 300px; }
+  .digest-wrap { max-width: 720px; margin: 28px auto; }
+</style>
+</head>
+<body>
+<div class="mockbar"><a href="index.html">← All mockups</a><span class="title">Model C · Decision Inbox</span><div class="tabs"></div></div>
+
+<!-- ============ PRIYA'S INBOX ============ -->
+<section class="screen" data-screen="priya" data-title="1 Inbox: ML lead (budget)">
+<div class="inbox">
+  <aside class="side">
+    <div class="brand"><div class="logo">A</div>AutoPipe</div>
+    <button class="nav on">For me <span class="count">4</span></button>
+    <a class="nav" href="#">Waiting on others <span class="count gray">2</span></a>
+    <a class="nav" href="#">Decided by default <span class="count gray">1</span></a>
+    <a class="nav" href="#">Done</a>
+    <div class="sect">Runs</div>
+    <a class="nav" href="#"><span class="dot" style="background:var(--good)"></span>Dock B forklift</a>
+    <a class="nav" href="#"><span class="dot" style="background:var(--line-strong)"></span>Shelf gaps · store 14</a>
+    <div class="sect">Viewing as</div>
+    <button class="nav on" data-go="priya"><span class="avatar priya sm">PR</span>Priya · ML lead</button>
+    <button class="nav" data-go="dana"><span class="avatar dana sm">DO</span>Dana · EHS</button>
+  </aside>
+  <div class="list">
+    <div class="lh"><b>For me</b><span class="spacer"></span><span class="small faint">sorted by cost of delay</span></div>
+    <div class="item sel"><div class="ico budget">$</div><div><div class="t">C2 paused: raise $35 → $55?</div><div class="s">Dock B · blocks 1 agent · best dev F1 0.88</div></div><div class="m">23 m<br><span class="pill warn">12 h</span></div></div>
+    <div class="item"><div class="ico alert">!</div><div><div class="t">Dev–test gap check: OK</div><div class="s">Dock B · integrity · FYI, no action</div></div><div class="m">1 h</div></div>
+    <div class="item"><div class="ico ask">?</div><div><div class="t">3 questions from Engineers</div><div class="s">Dock B · batched for 15:00 · none blocking</div></div><div class="m">15:00</div></div>
+    <div class="item"><div class="ico digest">≡</div><div><div class="t">Morning digest</div><div class="s">Dock B · 7 submissions overnight · best 0.84</div></div><div class="m">09:00</div></div>
+    <div class="item done"><div class="ico plan">✓</div><div><div class="t">Plan approved (with edits)</div><div class="s">Dock B · you, yesterday 09:12</div></div><div class="m">1 d</div></div>
+  </div>
+  <div class="detail">
+    <div class="row small faint"><span class="ico budget" style="width:22px;height:22px;font-size:11px">$</span>Budget request · Dock B forklift · from <span class="cand c2">C2</span> Engineer · routed to you as spend owner</div>
+    <h1 class="mt-8">Raise C2's budget from $35 to $55?</h1>
+    <div class="row mt-8"><span class="pill warn">⏸ C2 paused 23 min · nothing accruing</span><span class="pill">blocks C2 only; 2 other agents running</span><span class="pill outline">default in 12 h: stop C2, keep best</span></div>
+    <div class="dcard mt-16">
+      <div class="sec">
+        <div class="facts">
+          <div><div class="l">C2 best dev F1</div><div class="v">0.88 <span class="small faint">leader · baseline 0.58</span></div></div>
+          <div><div class="l">Spent</div><div class="v">$35.00 <span class="small faint">· 4.6 GPU-h</span></div></div>
+          <div><div class="l">Run budget left</div><div class="v">$56.80 <span class="small faint">of $120</span></div></div>
+        </div>
+      </div>
+      <div class="sec">
+        <h4>The ask, in the agent's words</h4>
+        <p class="mt-8">"Night recall (0.83) is the main gap vs day (0.92). Labelling 1,400 night frames gave +4.1 pts. I want to label 2,800 more and retrain; I expect +2 to +4. If the first half gives &lt; 1 pt I'll stop and keep #6."</p>
+        <div class="callout info small mt-8"><b>Context the agent didn't mention:</b> the largest error bucket is racking occlusion (11), not night (7). <a href="#">Why this note?</a> Generated by the platform from failure-case clusters.</div>
+      </div>
+      <div class="sec">
+        <h4>Decide</h4>
+        <div class="choice"><span class="rb"></span><div><b>Raise to $55</b> <span class="faint small">as asked</span></div></div>
+        <div class="choice sel"><span class="rb"></span><div><b>Raise to $45</b> <span class="faint small">half the frames, check the gain</span></div></div>
+        <div class="choice"><span class="rb"></span><div><b>Stop C2</b> <span class="faint small">keep #6 (0.88) as its final submission</span></div></div>
+        <div class="field mt-12 small">Optional note to C2: "Do 1,400 night frames, then look at racking occlusion."</div>
+        <div class="row mt-12"><button class="btn primary" data-toast="C2 resumed with $45 ceiling; note delivered">Confirm</button><button class="btn ghost">Open C2's full history</button></div>
+      </div>
+    </div>
+    <p class="small faint mt-12">Everything needed to decide is on this card. The run's details are one click away but never required.</p>
+  </div>
+</div>
+</section>
+
+<!-- ============ DANA'S INBOX ============ -->
+<section class="screen" data-screen="dana" data-title="2 Inbox: domain expert (question)">
+<div class="inbox">
+  <aside class="side">
+    <div class="brand"><div class="logo">A</div>AutoPipe</div>
+    <button class="nav on">For me <span class="count">3</span></button>
+    <a class="nav" href="#">Decided by default</a>
+    <a class="nav" href="#">Done</a>
+    <div class="sect">Viewing as</div>
+    <button class="nav" data-go="priya"><span class="avatar priya sm">PR</span>Priya · ML lead</button>
+    <button class="nav on" data-go="dana"><span class="avatar dana sm">DO</span>Dana · EHS</button>
+  </aside>
+  <div class="list">
+    <div class="lh"><b>For me</b><span class="spacer"></span><span class="small faint">only site &amp; safety questions</span></div>
+    <div class="item sel"><div class="ico ask">?</div><div><div class="t">Is the yard lane 3.5 m wide?</div><div class="s">Dock B · from C1 · not blocking</div></div><div class="m">2 h<br><span class="pill warn">1 h 50 m</span></div></div>
+    <div class="item"><div class="ico ask">?</div><div><div class="t">Does "operator dismounting" count?</div><div class="s">Dock B · 6 test clips · needed for Gate 2</div></div><div class="m">soon</div></div>
+    <div class="item"><div class="ico gate">✓</div><div><div class="t">Confirm 12 new eval items</div><div class="s">Shelf gaps · Gate 1 · ~4 min</div></div><div class="m">1 d</div></div>
+    <div class="item done"><div class="ico gate">✓</div><div><div class="t">Gate 1 · 48 clips · 87%</div><div class="s">Dock B · eval frozen</div></div><div class="m">Mon</div></div>
+  </div>
+  <div class="detail">
+    <div class="row small faint"><span class="ico ask" style="width:22px;height:22px;font-size:11px">?</span>Question · Dock B forklift · from <span class="cand c1">C1</span> Engineer · tagged <span class="tag">domain/site</span></div>
+    <h1 class="mt-8">Is the yellow yard lane 3.5 m wide?</h1>
+    <div class="row mt-8"><span class="pill">not blocking: C1 continues on cams 0–2</span><span class="pill warn">default in 1 h 50 m: exclude cam3 from alerts</span></div>
+    <div class="dcard mt-16">
+      <div class="sec"><div class="frame" data-scene="yard" data-rain="1" data-seed="31" data-cam="cam3" data-camname="yard" data-ts="2026-11-16 07:58:03" data-lane="1" data-boxes="none" data-person="none" data-fx=".44" style="max-width:560px"></div>
+        <p class="mt-12">The yard camera has no calibration, so I'm estimating metres from the lane markings (highlighted). My pixel estimate is 3.5 m. Being 0.5 m off moves about 6 events across the 2 m line.</p></div>
+      <div class="sec">
+        <div class="choice"><span class="rb"></span><b>Yes, 3.5 m</b></div>
+        <div class="choice sel"><span class="rb"></span><div><b>No, it's</b> <span class="field" style="padding:2px 8px">3.0</span> m</div></div>
+        <div class="choice"><span class="rb"></span><div><b>Don't know</b> <span class="faint small">exclude cam3 for now (default)</span></div></div>
+        <div class="row mt-12"><button class="btn primary" data-toast="Answer sent to C1">Send</button><span class="small faint">You never see budgets or model details here.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============ MOBILE ============ -->
+<section class="screen" data-screen="mobile" data-title="3 Mobile: push → Gate 1 → answer">
+  <div class="phones">
+    <div>
+      <div class="phone"><div class="notch"></div><div class="scr lock">
+        <div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="time">9:41</div><div class="date">Wednesday, November 19</div>
+        <div style="flex:1"></div>
+        <div class="push"><div class="row"><div class="logo" style="width:18px;height:18px;font-size:10px">A</div><b>AutoPipe</b><span class="spacer"></span><span class="faint tiny">now</span></div>
+          <div class="mt-4"><b>Dock B: 48 clips to check (~12 min)</b><br>The run is waiting on you. Pick up where you left off any time.</div></div>
+        <div class="push"><div class="row"><div class="logo" style="width:18px;height:18px;font-size:10px">A</div><b>AutoPipe</b><span class="spacer"></span><span class="faint tiny">2 h ago</span></div>
+          <div class="mt-4"><b>Is the yard lane 3.5 m wide?</b> Not blocking.</div>
+          <div class="a"><span>3.5 m</span><span>Other…</span><span>Skip</span></div></div>
+        <div style="height:40px"></div>
+      </div></div>
+      <div class="phone-cap">One push per decision, never per event. Answerable from the lock screen when the options fit.</div>
+    </div>
+    <div>
+      <div class="phone"><div class="notch"></div><div class="scr">
+        <div class="sb"><span>9:43</span><span>●●● 5G</span></div>
+        <div class="mhead"><div class="row small"><b>Gate 1 · Dock B</b><span class="spacer"></span><span class="faint">23 / 48</span></div><div class="meter good mt-4"><i style="width:48%"></i></div></div>
+        <div class="mbody">
+          <div class="frame" data-scene="night" data-seed="23" data-cam="cam1" data-ts="02:47:12" data-fx=".36" data-px=".58" data-dist="1.6" data-alert data-op></div>
+          <div class="timeline-bar"><div class="ev" style="left:38%;width:16%"></div><div class="ph" style="left:44%"></div></div>
+          <p class="small mt-12"><b>Alert?</b> Pedestrian 1.6 m from fork tip, aisle 3 at night. Teachers disagree: the person may be partly behind a pallet.</p>
+          <p class="tiny faint">Swipe right to accept, left if wrong. Fixing event bounds needs a larger screen; tap "Wrong" and it's queued for desktop.</p>
+        </div>
+        <div class="mfoot"><button style="background:#fbe4e2;color:#8a221d">Wrong</button><button style="background:#ecebe6">Unusable</button><button style="background:#dcf1e0;color:#0b5d18">Correct</button></div>
+      </div></div>
+      <div class="phone-cap">Accept / reject on the phone; edits deferred to desktop (open question 7).</div>
+    </div>
+    <div>
+      <div class="phone"><div class="notch"></div><div class="scr">
+        <div class="sb"><span>12:30</span><span>●●● 5G</span></div>
+        <div class="mhead"><div class="small faint">Question · Dock B · from C1</div><div class="strong mt-4">Is the yellow yard lane 3.5 m wide?</div></div>
+        <div class="mbody">
+          <div class="frame" data-scene="yard" data-rain="1" data-seed="31" data-cam="cam3" data-ts="07:58:03" data-lane="1" data-boxes="none" data-person="none" data-fx=".44"></div>
+          <div class="choice mt-12"><span class="rb"></span>Yes, 3.5 m</div>
+          <div class="choice sel"><span class="rb"></span>No, it's 3.0 m</div>
+          <div class="choice"><span class="rb"></span>Don't know</div>
+          <div class="callout good small mt-12">Sent. C1 replied: "Re-ran cam3 with 3.0 m; 4 dev events moved, F1 on cam3 0.62 → 0.70."</div>
+        </div>
+        <div style="height:20px"></div>
+      </div></div>
+      <div class="phone-cap">The answer closes the loop: the outcome comes back on the same card.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DIGEST ============ -->
+<section class="screen" data-screen="digest" data-title="4 Daily digest">
+  <div class="digest-wrap">
+    <div class="dcard">
+      <div class="sec"><div class="row"><div class="logo">A</div><b>Dock B forklift · daily digest</b><span class="spacer"></span><span class="small faint">Wed Nov 19, 09:00</span></div></div>
+      <div class="sec">
+        <h1 style="font-size:20px">On track: leader at 0.89, Gate 2 likely this evening</h1>
+        <p class="mt-8 muted">Run hour 23 of 24 budgeted · $91 of $120 · 15.2 of 20 GPU-h</p>
+        <div class="row mt-12 gap-24">
+          <div><div class="legend"><span><i style="background:var(--c2)"></i>C2</span><span><i style="background:var(--c4)"></i>C4</span><span><i style="background:var(--c1)"></i>C1</span><span><i style="background:var(--c0)"></i>C0</span></div>
+          <svg class="spark mt-8" data-series="0.60,0.79,0.84,0.88,0.89|0.60,0.74,0.84,0.84,0.85|0.60,0.77,0.81,0.81,0.82|0.52,0.58,0.58,0.58,0.58" data-colors="#00b894|#ee7fac|#f47230|#257de0" data-min="0.5" data-max="0.95" data-ref="0.75" data-reflabel="min 0.75" data-w="300" data-h="90"></svg></div>
+          <div class="small" style="flex:1">
+            <div class="row"><span class="cand c2">C2</span><b>0.89</b><span class="muted">night frames + occlusion aug.</span></div>
+            <div class="row mt-4"><span class="cand c4">C4</span><b>0.85</b><span class="muted">keypoint smoother</span></div>
+            <div class="row mt-4"><span class="cand c1">C1</span><b>0.82</b><span class="muted">cam3 now calibrated (Dana)</span></div>
+            <div class="row mt-4"><span class="cand c0">C0</span><b>0.58</b><span class="muted">baseline, done</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="sec">
+        <h4>Decided overnight</h4>
+        <div class="col mt-8 small">
+          <div class="row"><span class="pill good">you</span>C2 raised to $45 with note (acted on in #7)</div>
+          <div class="row"><span class="pill">default</span>C4 asked "drop rain clips from training?" → default "keep" applied at 02:10. <a href="#">Reopen</a></div>
+        </div>
+      </div>
+      <div class="sec">
+        <h4>Coming up</h4>
+        <p class="small mt-8">Gate 2 (~19:00): you approve, Dana co-signs failure cases. Expect ~15 min.</p>
+      </div>
+    </div>
+    <p class="small faint mt-12" style="text-align:center">Sent by email and as an inbox card. The digest is the only "progress" surface in this model.</p>
+  </div>
+</section>
+
+<script src="assets/mock.js"></script>
+</body>
+</html>

@@ -34,6 +34,7 @@ class JobSpec(BaseModel):
     memory_gb: float = 4.0
     timeout_s: float = 3600.0
     read_only_mounts: list[str] = Field(default_factory=list)  # data dirs the job may read
+    network: bool = False  # docker backend: allow egress (e.g. installing a candidate's requirements)
 
 
 class JobStatus(StrEnum):
@@ -161,7 +162,7 @@ class DockerBackend(JobBackend):
         d = self.prepare(spec)
         home = autopipe_home()
         name = f"autopipe-{spec.job_id}"
-        cmd = ["docker", "run", "-d", "--name", name, "--network", "none",
+        cmd = ["docker", "run", "-d", "--name", name, "--network", "bridge" if spec.network else "none",
                "--cpus", str(spec.cpus), "--memory", f"{spec.memory_gb}g",
                "-e", f"AUTOPIPE_HOME={home}", "-e", "PYTHONUNBUFFERED=1", "-e", "AUTOPIPE_OFFLINE=1",
                "-v", f"{home}:{home}"]

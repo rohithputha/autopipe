@@ -13,6 +13,15 @@
     GET  /runs/{id}/report            run_report.md
     GET  /runs/{id}/export            zip of the exported pipeline
     GET  /runs/{id}/media?path=       media files for the labeling UI (run data only)
+
+  Agentic runs (research_mode=agentic): steer the Researcher / Engineer agents
+    GET  /runs/{id}/agents                       sessions: candidate, status, spend, submissions, best dev score
+    GET  /runs/{id}/agents/{agent}/messages      conversation with one agent (its notes, questions, your messages)
+    POST /runs/{id}/agents/{agent}/message       {"text"}: queued, delivered to the live session
+    POST /runs/{id}/agents/{agent}/interrupt     stop what it is doing now (it keeps the session)
+    POST /runs/{id}/agents/{agent}/budget        {"budget_usd"}: raise the session's hard spend limit
+    GET  /runs/{id}/questions?status=open        questions agents asked (inbox)
+    POST /runs/{id}/questions/{qid}/answer       {"answer"}
 """
 
 from __future__ import annotations
@@ -25,7 +34,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from autopipe.agents.eval_builder.schemas import Gate1Submission
 from autopipe.agents.eval_builder.tools import labeling_tasks
@@ -34,6 +43,30 @@ from autopipe.contracts import RunCreate, RunState
 from autopipe.orchestrator.engine import GateError, Orchestrator
 from autopipe.registry import autopipe_home
 from autopipe.storage.db import new_id
+
+
+class TextBody(BaseModel):
+    text: str = Field(min_length=1, max_length=20000)
+
+
+class AnswerBody(BaseModel):
+    answer: str = Field(min_length=1, max_length=20000)
+
+
+class BudgetBody(BaseModel):
+    budget_usd: float = Field(gt=0, le=10000)
+
+
+def _public_agent(a: dict[str, Any], open_q: int = 0) -> dict[str, Any]:
+    return {k: a.get(k) for k in ("id", "candidate_id", "kind", "platform", "session_id", "status", "budget_usd",
+                                  "cost_usd", "submissions", "best_dev", "trace_url", "last_message",
+                                  "created_at", "updated_at")} | {"open_questions": open_q}
+
+
+def _public_message(m: dict[str, Any]) -> dict[str, Any]:
+    return {"id": m["id"], "agent_id": m["agent_id"], "direction": m["direction"], "kind": m["kind"],
+            "text": m["text"], "answer": m["answer"], "status": m["status"], "data": m["data_json"],
+            "ts": m["ts"], "answered_at": m["answered_at"]}
 
 
 class Gate2Body(BaseModel):
@@ -53,6 +86,7 @@ def _public_run(o: Orchestrator, run: dict[str, Any]) -> dict[str, Any]:
         "candidates": opts.get("candidates", []), "rounds": opts.get("rounds", []),
         "eval_summary": opts.get("eval_summary"), "stop_reason": opts.get("stop_reason"),
         "has_export": bool(opts.get("export_dir")), "image": opts.get("image"),
+        "research_mode": opts.get("research_mode", "catalog"), "split": opts.get("split"),
         "created_at": run.get("created_at"), "updated_at": run.get("updated_at"),
     }
 
@@ -75,7 +109,7 @@ def create_app(inline_worker: bool = False, orchestrator: Orchestrator | None = 
         def loop() -> None:
             from autopipe.orchestrator.engine import WAITING
 
-            worker = Orchestrator(o.db)
+            worker = Orchestrator(o.db, platform=o.platform)
             while not stop.is_set():
                 busy = False
                 for r in worker.db.list_runs(limit=500):
@@ -222,5 +256,104 @@ def create_app(inline_worker: bool = False, orchestrator: Orchestrator | None = 
         if not any(p.is_relative_to(a) for a in allowed) or not p.is_file():
             raise HTTPException(403, "path is outside this run's data")
         return FileResponse(p)
+
+    # ------------------------------------------------------------------ agents (human <-> agent channel)
+    def get_agent(run_id: str, agent_id: str) -> dict[str, Any]:
+        get_run(run_id)
+        try:
+            a = o.db.get_agent(agent_id)
+        except KeyError:
+            raise HTTPException(404, f"agent {agent_id} not found") from None
+        if a["run_id"] != run_id:
+            raise HTTPException(404, f"agent {agent_id} not found")
+        return a
+
+    def require_active(run_id: str, a: dict[str, Any]) -> None:
+        st = RunState(get_run(run_id)["state"])
+        if st not in (RunState.researching, RunState.experimenting):
+            raise HTTPException(409, f"the run is {st.value}; agents only take input while it is researching or "
+                                     "experimenting")
+        if a["status"] in ("failed", "stopped"):
+            raise HTTPException(409, f"agent is {a['status']}")
+
+    @app.get("/runs/{run_id}/agents")
+    def agents(run_id: str) -> list[dict[str, Any]]:
+        get_run(run_id)
+        open_q: dict[str, int] = {}
+        for m in o.db.agent_messages(run_id, direction="from_agent", status="open"):
+            open_q[m["agent_id"]] = open_q.get(m["agent_id"], 0) + 1
+        return [_public_agent(a, open_q.get(a["id"], 0)) for a in o.db.list_agents(run_id)]
+
+    @app.get("/runs/{run_id}/agents/{agent_id}/messages")
+    def agent_messages(run_id: str, agent_id: str) -> list[dict[str, Any]]:
+        get_agent(run_id, agent_id)
+        return [_public_message(m) for m in o.db.agent_messages(run_id, agent_id=agent_id)]
+
+    @app.post("/runs/{run_id}/agents/{agent_id}/message")
+    def agent_message(run_id: str, agent_id: str, body: TextBody) -> dict[str, Any]:
+        a = get_agent(run_id, agent_id)
+        require_active(run_id, a)
+        mid = o.db.add_agent_message(run_id, agent_id, "to_agent", "message", body.text)
+        o.db.log(run_id, "steer", f"message to {a['candidate_id'] or a['kind']}: {body.text[:200]}",
+                 {"agent_id": agent_id, "message_id": mid})
+        return _public_message(o.db.get_agent_message(mid))
+
+    @app.post("/runs/{run_id}/agents/{agent_id}/interrupt")
+    def agent_interrupt(run_id: str, agent_id: str) -> dict[str, Any]:
+        a = get_agent(run_id, agent_id)
+        require_active(run_id, a)
+        mid = o.db.add_agent_message(run_id, agent_id, "to_agent", "interrupt", "interrupt")
+        o.db.log(run_id, "steer", f"interrupt {a['candidate_id'] or a['kind']}", {"agent_id": agent_id})
+        return _public_message(o.db.get_agent_message(mid))
+
+    @app.post("/runs/{run_id}/agents/{agent_id}/budget")
+    def agent_budget(run_id: str, agent_id: str, body: BudgetBody) -> dict[str, Any]:
+        a = get_agent(run_id, agent_id)
+        require_active(run_id, a)
+        if body.budget_usd <= float(a["cost_usd"] or 0):
+            raise HTTPException(422, f"the new budget must exceed what the agent has spent (${a['cost_usd']})")
+        run = get_run(run_id)
+        spec_budget = ((run.get("spec_json") or {}).get("budget") or {}).get("api_usd")
+        others = sum(float(x["budget_usd"] or 0) for x in o.db.list_agents(run_id) if x["id"] != agent_id
+                     and x["status"] not in ("finished", "failed", "stopped"))
+        spent_done = sum(float(x["cost_usd"] or 0) for x in o.db.list_agents(run_id)
+                         if x["status"] in ("finished", "failed", "stopped"))
+        if spec_budget is not None and body.budget_usd + others + spent_done > float(spec_budget) + 1e-9:
+            raise HTTPException(422, f"this would exceed the run's API budget (${spec_budget}); raise the run "
+                                     "budget first")
+        mid = o.db.add_agent_message(run_id, agent_id, "to_agent", "budget", f"budget -> ${body.budget_usd:.2f}",
+                                     {"budget_usd": body.budget_usd})
+        o.db.log(run_id, "steer", f"budget of {a['candidate_id'] or a['kind']} -> ${body.budget_usd:.2f}",
+                 {"agent_id": agent_id})
+        return _public_message(o.db.get_agent_message(mid))
+
+    @app.get("/runs/{run_id}/questions")
+    def questions(run_id: str, status: str | None = None) -> list[dict[str, Any]]:
+        get_run(run_id)
+        agents_by_id = {a["id"]: a for a in o.db.list_agents(run_id)}
+        out = []
+        for m in o.db.agent_messages(run_id, direction="from_agent", status=status):
+            if m["kind"] != "question":
+                continue
+            a = agents_by_id.get(m["agent_id"], {})
+            out.append(_public_message(m) | {"candidate_id": a.get("candidate_id"), "agent_kind": a.get("kind")})
+        return out
+
+    @app.post("/runs/{run_id}/questions/{qid}/answer")
+    def answer(run_id: str, qid: int, body: AnswerBody) -> dict[str, Any]:
+        get_run(run_id)
+        try:
+            m = o.db.get_agent_message(qid)
+        except KeyError:
+            raise HTTPException(404, "question not found") from None
+        if m["run_id"] != run_id or m["kind"] != "question":
+            raise HTTPException(404, "question not found")
+        if m["status"] != "open":
+            raise HTTPException(409, f"question is {m['status']}")
+        from datetime import UTC, datetime
+
+        o.db.update_agent_message(qid, status="answered", answer=body.answer, answered_at=datetime.now(UTC))
+        o.db.log(run_id, "steer", f"answered: {body.answer[:200]}", {"message_id": qid})
+        return _public_message(o.db.get_agent_message(qid))
 
     return app
