@@ -1,0 +1,2 @@
+# CI check: the reference pipeline (pipeline.yaml) must reach this score on the reference labels.
+min_score: 0.85

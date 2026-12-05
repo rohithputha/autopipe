@@ -1,0 +1,129 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import YAML from "yaml";
+import StateBadge from "@/components/StateBadge";
+import { api, RunListItem } from "@/lib/api";
+
+function parseSpec(text: string): Record<string, unknown> | undefined {
+  const t = text.trim();
+  if (!t) return undefined;
+  let v: unknown;
+  try {
+    v = t.startsWith("{") ? JSON.parse(t) : YAML.parse(t);
+  } catch (e) {
+    throw new Error(`Task spec is not valid YAML/JSON: ${(e as Error).message}`);
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error("Task spec must be a YAML/JSON mapping");
+  return v as Record<string, unknown>;
+}
+
+export default function HomePage() {
+  const router = useRouter();
+  const [description, setDescription] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [specText, setSpecText] = useState("");
+  const [gateMode, setGateMode] = useState<"human" | "auto">("human");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [runs, setRuns] = useState<RunListItem[] | null>(null);
+
+  useEffect(() => {
+    api.listRuns().then(setRuns).catch(() => setRuns(null));
+  }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    try {
+      if (!description.trim()) throw new Error("Describe the task.");
+      if (files.length === 0) throw new Error("Pick at least one sample file.");
+      const task_spec = parseSpec(specText);
+      setBusy(`Uploading ${files.length} file(s)…`);
+      const up = await api.upload(files);
+      setBusy("Creating run…");
+      const run = await api.createRun({
+        description: description.trim(), data_dir: up.data_dir, task_spec, gate_mode: gateMode,
+        labels_dir: up.labels_dir ?? undefined,
+      });
+      router.push(`/runs/${run.id}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(null);
+    }
+  }
+
+  const totalMb = files.reduce((s, f) => s + f.size, 0) / 1e6;
+
+  return (
+    <div className="grid2" style={{ gridTemplateColumns: "3fr 2fr" }}>
+      <form className="panel" onSubmit={submit} data-testid="new-run-form">
+        <h1>New task</h1>
+        <p className="muted">Describe what you want in plain English and upload sample data. AutoPipe drafts a spec,
+          auto-labels an eval set for you to confirm, runs experiments and hands you the winning pipeline.</p>
+
+        <label className="field">
+          <span>Task description</span>
+          <textarea data-testid="description" rows={4} value={description}
+            placeholder="e.g. Find every empty facing on store shelf photos and draw a box around it."
+            onChange={(e) => setDescription(e.target.value)} />
+        </label>
+
+        <label className="field">
+          <span>Sample data</span>
+          <input data-testid="file-input" type="file" multiple
+            onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+          <div className="muted small" data-testid="file-summary">
+            {files.length ? `${files.length} file(s), ${totalMb.toFixed(1)} MB` : "Videos, images, audio or documents. "}
+            {!files.length && "A file named reference.json is treated as your own labels."}
+          </div>
+        </label>
+
+        <label className="field">
+          <span>Task spec <span className="muted" style={{ fontWeight: 400 }}>(optional, YAML or JSON)</span></span>
+          <textarea data-testid="task-spec" className="mono" rows={8} value={specText}
+            placeholder={"output:\n  type: detection\nmetric:\n  primary: map@0.5\nbudget:\n  gpu_hours: 2"}
+            onChange={(e) => setSpecText(e.target.value)} />
+        </label>
+
+        <label className="field">
+          <span>Gate mode</span>
+          <select data-testid="gate-mode" value={gateMode} onChange={(e) => setGateMode(e.target.value as "human" | "auto")}>
+            <option value="human">human – I confirm eval labels and approve the winner</option>
+            <option value="auto">auto – unattended (no human gates)</option>
+          </select>
+        </label>
+
+        {error && <div className="error" data-testid="form-error">{error}</div>}
+        <div className="row">
+          <button className="btn-primary" type="submit" disabled={!!busy} data-testid="submit-run">
+            {busy ?? "Start run"}
+          </button>
+        </div>
+      </form>
+
+      <div className="panel">
+        <h2>Recent runs</h2>
+        {runs === null && <p className="muted">Could not reach the API.</p>}
+        {runs && runs.length === 0 && <p className="muted">No runs yet.</p>}
+        {runs && runs.length > 0 && (
+          <table data-testid="run-list">
+            <tbody>
+              {runs.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <Link href={`/runs/${r.id}`}>{r.description.slice(0, 60) || r.id}</Link>
+                    <div className="muted small">{r.id}</div>
+                  </td>
+                  <td><StateBadge state={r.state} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}

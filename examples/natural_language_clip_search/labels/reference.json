@@ -1,0 +1,369 @@
+{
+ "__corpus__": {
+  "queries": [
+   {
+    "query": "clip of a red box moving up",
+    "relevant": [
+     {
+      "item": "video_02.mp4",
+      "start_s": 0.0,
+      "end_s": 2.0
+     },
+     {
+      "item": "video_05.mp4",
+      "start_s": 10.0,
+      "end_s": 12.0
+     }
+    ]
+   },
+   {
+    "query": "clip of a blue box moving right",
+    "relevant": [
+     {
+      "item": "video_03.mp4",
+      "start_s": 8.0,
+      "end_s": 10.0
+     }
+    ]
+   },
+   {
+    "query": "clip of a yellow ball moving up",
+    "relevant": [
+     {
+      "item": "video_01.mp4",
+      "start_s": 0.0,
+      "end_s": 2.0
+     }
+    ]
+   },
+   {
+    "query": "clip of a blue box moving down",
+    "relevant": [
+     {
+      "item": "video_04.mp4",
+      "start_s": 6.0,
+      "end_s": 8.0
+     }
+    ]
+   },
+   {
+    "query": "clip of a red box moving right",
+    "relevant": [
+     {
+      "item": "video_01.mp4",
+      "start_s": 10.0,
+      "end_s": 12.0
+     }
+    ]
+   },
+   {
+    "query": "clip of a red box moving down",
+    "relevant": [
+     {
+      "item": "video_03.mp4",
+      "start_s": 4.0,
+      "end_s": 6.0
+     }
+    ]
+   },
+   {
+    "query": "clip of a red ball moving left",
+    "relevant": [
+     {
+      "item": "video_01.mp4",
+      "start_s": 6.0,
+      "end_s": 8.0
+     },
+     {
+      "item": "video_03.mp4",
+      "start_s": 10.0,
+      "end_s": 12.0
+     }
+    ]
+   },
+   {
+    "query": "clip of a blue ball moving left",
+    "relevant": [
+     {
+      "item": "video_00.mp4",
+      "start_s": 10.0,
+      "end_s": 12.0
+     }
+    ]
+   },
+   {
+    "query": "clip of a yellow box moving down",
+    "relevant": [
+     {
+      "item": "video_02.mp4",
+      "start_s": 10.0,
+      "end_s": 12.0
+     }
+    ]
+   },
+   {
+    "query": "clip of a yellow ball moving left",
+    "relevant": [
+     {
+      "item": "video_01.mp4",
+      "start_s": 2.0,
+      "end_s": 4.0
+     }
+    ]
+   },
+   {
+    "query": "clip of a green box moving right",
+    "relevant": [
+     {
+      "item": "video_00.mp4",
+      "start_s": 4.0,
+      "end_s": 6.0
+     },
+     {
+      "item": "video_02.mp4",
+      "start_s": 4.0,
+      "end_s": 6.0
+     },
+     {
+      "item": "video_02.mp4",
+      "start_s": 8.0,
+      "end_s": 10.0
+     }
+    ]
+   },
+   {
+    "query": "clip of a green ball moving left",
+    "relevant": [
+     {
+      "item": "video_01.mp4",
+      "start_s": 4.0,
+      "end_s": 6.0
+     },
+     {
+      "item": "video_05.mp4",
+      "start_s": 8.0,
+      "end_s": 10.0
+     }
+    ]
+   }
+  ],
+  "shots": [
+   {
+    "start_s": 0.0,
+    "end_s": 2.0,
+    "caption": "a yellow ball moving down",
+    "item": "video_00.mp4"
+   },
+   {
+    "start_s": 2.0,
+    "end_s": 4.0,
+    "caption": "a yellow box moving right",
+    "item": "video_00.mp4"
+   },
+   {
+    "start_s": 4.0,
+    "end_s": 6.0,
+    "caption": "a green box moving right",
+    "item": "video_00.mp4"
+   },
+   {
+    "start_s": 6.0,
+    "end_s": 8.0,
+    "caption": "a red ball moving down",
+    "item": "video_00.mp4"
+   },
+   {
+    "start_s": 8.0,
+    "end_s": 10.0,
+    "caption": "a blue ball moving up",
+    "item": "video_00.mp4"
+   },
+   {
+    "start_s": 10.0,
+    "end_s": 12.0,
+    "caption": "a blue ball moving left",
+    "item": "video_00.mp4"
+   },
+   {
+    "start_s": 0.0,
+    "end_s": 2.0,
+    "caption": "a yellow ball moving up",
+    "item": "video_01.mp4"
+   },
+   {
+    "start_s": 2.0,
+    "end_s": 4.0,
+    "caption": "a yellow ball moving left",
+    "item": "video_01.mp4"
+   },
+   {
+    "start_s": 4.0,
+    "end_s": 6.0,
+    "caption": "a green ball moving left",
+    "item": "video_01.mp4"
+   },
+   {
+    "start_s": 6.0,
+    "end_s": 8.0,
+    "caption": "a red ball moving left",
+    "item": "video_01.mp4"
+   },
+   {
+    "start_s": 8.0,
+    "end_s": 10.0,
+    "caption": "a red box moving left",
+    "item": "video_01.mp4"
+   },
+   {
+    "start_s": 10.0,
+    "end_s": 12.0,
+    "caption": "a red box moving right",
+    "item": "video_01.mp4"
+   },
+   {
+    "start_s": 0.0,
+    "end_s": 2.0,
+    "caption": "a red box moving up",
+    "item": "video_02.mp4"
+   },
+   {
+    "start_s": 2.0,
+    "end_s": 4.0,
+    "caption": "a green ball moving down",
+    "item": "video_02.mp4"
+   },
+   {
+    "start_s": 4.0,
+    "end_s": 6.0,
+    "caption": "a green box moving right",
+    "item": "video_02.mp4"
+   },
+   {
+    "start_s": 6.0,
+    "end_s": 8.0,
+    "caption": "a yellow box moving right",
+    "item": "video_02.mp4"
+   },
+   {
+    "start_s": 8.0,
+    "end_s": 10.0,
+    "caption": "a green box moving right",
+    "item": "video_02.mp4"
+   },
+   {
+    "start_s": 10.0,
+    "end_s": 12.0,
+    "caption": "a yellow box moving down",
+    "item": "video_02.mp4"
+   },
+   {
+    "start_s": 0.0,
+    "end_s": 2.0,
+    "caption": "a red ball moving down",
+    "item": "video_03.mp4"
+   },
+   {
+    "start_s": 2.0,
+    "end_s": 4.0,
+    "caption": "a red box moving left",
+    "item": "video_03.mp4"
+   },
+   {
+    "start_s": 4.0,
+    "end_s": 6.0,
+    "caption": "a red box moving down",
+    "item": "video_03.mp4"
+   },
+   {
+    "start_s": 6.0,
+    "end_s": 8.0,
+    "caption": "a red ball moving right",
+    "item": "video_03.mp4"
+   },
+   {
+    "start_s": 8.0,
+    "end_s": 10.0,
+    "caption": "a blue box moving right",
+    "item": "video_03.mp4"
+   },
+   {
+    "start_s": 10.0,
+    "end_s": 12.0,
+    "caption": "a red ball moving left",
+    "item": "video_03.mp4"
+   },
+   {
+    "start_s": 0.0,
+    "end_s": 2.0,
+    "caption": "a yellow box moving left",
+    "item": "video_04.mp4"
+   },
+   {
+    "start_s": 2.0,
+    "end_s": 4.0,
+    "caption": "a yellow ball moving down",
+    "item": "video_04.mp4"
+   },
+   {
+    "start_s": 4.0,
+    "end_s": 6.0,
+    "caption": "a blue box moving up",
+    "item": "video_04.mp4"
+   },
+   {
+    "start_s": 6.0,
+    "end_s": 8.0,
+    "caption": "a blue box moving down",
+    "item": "video_04.mp4"
+   },
+   {
+    "start_s": 8.0,
+    "end_s": 10.0,
+    "caption": "a yellow box moving up",
+    "item": "video_04.mp4"
+   },
+   {
+    "start_s": 10.0,
+    "end_s": 12.0,
+    "caption": "a blue ball moving right",
+    "item": "video_04.mp4"
+   },
+   {
+    "start_s": 0.0,
+    "end_s": 2.0,
+    "caption": "a yellow box moving right",
+    "item": "video_05.mp4"
+   },
+   {
+    "start_s": 2.0,
+    "end_s": 4.0,
+    "caption": "a red box moving left",
+    "item": "video_05.mp4"
+   },
+   {
+    "start_s": 4.0,
+    "end_s": 6.0,
+    "caption": "a green ball moving down",
+    "item": "video_05.mp4"
+   },
+   {
+    "start_s": 6.0,
+    "end_s": 8.0,
+    "caption": "a blue ball moving up",
+    "item": "video_05.mp4"
+   },
+   {
+    "start_s": 8.0,
+    "end_s": 10.0,
+    "caption": "a green ball moving left",
+    "item": "video_05.mp4"
+   },
+   {
+    "start_s": 10.0,
+    "end_s": 12.0,
+    "caption": "a red box moving up",
+    "item": "video_05.mp4"
+   }
+  ]
+ }
+}

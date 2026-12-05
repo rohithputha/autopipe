@@ -1,0 +1,57 @@
+[project]
+name = "autopipe"
+version = "0.1.0"
+description = "AutoPipe: auto-research agents that build, evaluate and ship multimodal pipelines"
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2.6",
+  "pyyaml>=6",
+  "numpy>=1.26",
+  "opencv-python-headless>=4.9",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "python-multipart>=0.0.9",
+  "sqlalchemy>=2.0",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+llm = ["anthropic>=0.70"]
+s3 = ["boto3>=1.34"]
+yolo = ["ultralytics>=8.2"]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10", "types-PyYAML"]
+
+[project.scripts]
+autopipe = "autopipe.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["autopipe*"]
+
+[tool.setuptools.package-data]
+"*" = ["*.md", "*.yaml", "*.json", "*.html", "Dockerfile*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "autopipe"]
+python_files = ["test_*.py"]
+markers = ["slow: tests that take more than ~20 s", "docker: tests that need a docker daemon"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = false
+check_untyped_defs = true
+plugins = ["pydantic.mypy"]
+exclude = ["web/", "tests/", "/tests/"]

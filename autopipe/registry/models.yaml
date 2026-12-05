@@ -1,0 +1,203 @@
+# Built-in model catalogue. Blocks never hard-code model names; they take a registry:// URI.
+#
+# `simulated: true` marks offline stand-ins (classical CV / heuristics) that let the platform
+# run end to end in CI without GPUs, downloads or API keys. Real backends (Claude, YOLO) are
+# listed next to them and become available when their requirements are met.
+#
+# latency_s_per_call: estimated seconds per call on each deploy target; used for constraint checks.
+models:
+  # ---------------- detectors ----------------
+  - name: det-openvocab-sim
+    version: v1
+    task: detector
+    backend: motion_fg
+    tier: weak
+    simulated: true
+    description: >
+      Simulated zero-shot open-vocabulary detector: class-agnostic foreground proposals
+      (background subtraction) labelled with a shape prior from the class prompts. Misses static
+      objects and merges touching objects, like weak zero-shot detectors do.
+    params: {diff_threshold: 28, min_area: 60}
+    latency_s_per_call: {cpu: 0.03, gpu_t4: 0.012, gpu_a10: 0.008, edge_jetson: 0.05}
+    gpu: true
+
+  - name: det-large-sim
+    version: v1
+    task: detector
+    backend: color_seg
+    tier: strong
+    simulated: true
+    description: >
+      Simulated strong (expensive) closed-set detector. Used as the auto-labelling teacher.
+      Knows class appearance priors for the synthetic example domains.
+    classes: [person, forklift, object, gripper]
+    params:
+      prototypes:
+        person: {hue: [100, 125], s_min: 90, v_min: 40, expand: {top: 0.167, bottom: 0.0, left: 0.0, right: 0.0}, min_area: 25}
+        forklift: {hue: [18, 32], s_min: 120, v_min: 60, expand: {top: 1.0, bottom: 0.18, left: 0.0, right: 0.158}, min_area: 150}
+        object: {hue_ranges: [[0, 8], [170, 180]], s_min: 120, v_min: 60, expand: {}, min_area: 60}
+        gripper: {gray: true, v_max: 110, s_max: 40, expand: {}, min_area: 200}
+    latency_s_per_call: {cpu: 1.2, gpu_t4: 0.35, gpu_a10: 0.2, edge_jetson: 1.5}
+    usd_per_call: 0.0
+    gpu: true
+
+  - name: yolov8n-coco
+    version: v1
+    task: detector
+    backend: ultralytics
+    tier: standard
+    requires: [ultralytics]
+    description: Ultralytics YOLOv8n trained on COCO (closed-set; maps COCO names to task classes).
+    params: {weights: yolov8n.pt, class_map: {person: person, truck: forklift}}
+    latency_s_per_call: {cpu: 0.08, gpu_t4: 0.008, gpu_a10: 0.005, edge_jetson: 0.03}
+    gpu: true
+
+  - name: gap-finder-sim
+    version: v1
+    task: detector
+    backend: shelf_gaps
+    tier: standard
+    simulated: true
+    description: Classical shelf-gap finder (shelf-edge rows + dark back-panel runs). For shelf_gap_detection.
+    params: {dark_v_max: 90, min_width_frac: 0.05}
+    latency_s_per_call: {cpu: 0.02, gpu_t4: 0.02, gpu_a10: 0.02, edge_jetson: 0.03}
+
+  - name: dark-region-sim
+    version: v1
+    task: detector
+    backend: dark_regions
+    tier: weak
+    simulated: true
+    description: Simulated generic zero-shot "empty space" detector (dark connected regions; no shelf structure).
+    params: {dark_v_max: 90, min_area: 400}
+    latency_s_per_call: {cpu: 0.01, gpu_t4: 0.01, gpu_a10: 0.01, edge_jetson: 0.02}
+
+  # ---------------- VLMs ----------------
+  - name: claude-vlm
+    version: v1
+    task: vlm
+    backend: anthropic
+    tier: strong
+    requires: [anthropic]
+    description: Claude (vision) answering a yes/no question per frame with a confidence.
+    params: {model: claude-opus-5-5, max_tokens: 1024, effort: low}
+    latency_s_per_call: {cpu: 2.5, gpu_t4: 2.5, gpu_a10: 2.5, edge_jetson: 2.5}
+    usd_per_call: 0.004
+
+  - name: vlm-sim
+    version: v1
+    task: vlm
+    backend: vlm_sim
+    tier: standard
+    simulated: true
+    description: >
+      Offline VLM simulator for CI. Answers the block's `sim_rule` using generic colour/motion
+      perception in image space (no metric geometry) with ~8% random answer noise, and charges a
+      simulated per-call API price so budgets are exercised.
+    params: {noise: 0.08}
+    latency_s_per_call: {cpu: 1.5, gpu_t4: 1.5, gpu_a10: 1.5, edge_jetson: 1.5}
+    usd_per_call: 0.003
+
+  - name: claude-captioner
+    version: v1
+    task: captioner
+    backend: anthropic
+    tier: strong
+    requires: [anthropic]
+    description: Claude describes a short window (a few frames) in one sentence.
+    params: {model: claude-opus-5-5, max_tokens: 1024, effort: low}
+    latency_s_per_call: {cpu: 3.0}
+    usd_per_call: 0.006
+
+  - name: captioner-sim
+    version: v1
+    task: captioner
+    backend: caption_sim
+    tier: standard
+    simulated: true
+    description: Offline captioner simulator (dominant colour, shape and motion direction of the main object).
+    latency_s_per_call: {cpu: 0.5}
+    usd_per_call: 0.001
+
+  # ---------------- embedders ----------------
+  - name: colormotion-embed-sim
+    version: v1
+    task: embedder_video
+    backend: color_motion
+    tier: weak
+    simulated: true
+    description: Hand-crafted window embedding (hue histogram of salient pixels + motion direction).
+    latency_s_per_call: {cpu: 0.01}
+
+  - name: keyword-text-embed-sim
+    version: v1
+    task: embedder_text
+    backend: keyword_proj
+    tier: weak
+    simulated: true
+    description: Projects colour / motion words of a query into the colormotion embedding space.
+    latency_s_per_call: {cpu: 0.001}
+
+  - name: bow-text-embed
+    version: v1
+    task: embedder_text
+    backend: bag_of_words
+    tier: standard
+    description: Hashed bag-of-words text embedding (for caption-vs-query matching).
+    latency_s_per_call: {cpu: 0.001}
+
+  # ---------------- speech / text ----------------
+  - name: sidecar-captions
+    version: v1
+    task: asr
+    backend: sidecar_vtt
+    tier: strong
+    description: Uses captions shipped with the media (<file>.vtt with <v Speaker> tags). Not a model.
+    latency_s_per_call: {cpu: 0.001}
+
+  - name: whisper-small
+    version: v1
+    task: asr
+    backend: faster_whisper
+    tier: standard
+    requires: [faster_whisper]
+    description: faster-whisper small (no diarisation; speaker = "unknown").
+    latency_s_per_call: {cpu: 20.0, gpu_t4: 3.0}
+    gpu: true
+
+  - name: claude-extractor
+    version: v1
+    task: extractor
+    backend: anthropic
+    tier: strong
+    requires: [anthropic]
+    description: Claude extracts structured items (e.g. action items) from a transcript.
+    params: {model: claude-opus-5-5, max_tokens: 4096, effort: medium}
+    latency_s_per_call: {cpu: 8.0}
+    usd_per_call: 0.02
+
+  - name: pattern-extractor
+    version: v1
+    task: extractor
+    backend: patterns
+    tier: weak
+    description: Regex/keyword extractor for commitment phrases ("I will", "can you", "action item").
+    latency_s_per_call: {cpu: 0.001}
+
+  - name: claude-judge
+    version: v1
+    task: judge
+    backend: anthropic
+    tier: strong
+    requires: [anthropic]
+    description: Claude judges whether a predicted item matches a reference item.
+    params: {model: claude-opus-5-5, max_tokens: 1024, effort: low}
+    usd_per_call: 0.003
+
+  - name: overlap-judge
+    version: v1
+    task: judge
+    backend: token_overlap
+    tier: weak
+    description: Offline judge, content-word overlap (Jaccard) >= threshold counts as a match.
+    params: {threshold: 0.5}

@@ -1,0 +1,23 @@
+task_id: tsk_shelf_gap_detection
+title: Shelf gap detection
+description: Find every empty facing (missing product) on store shelf photos and draw a box around it.
+modality: image
+input:
+  format: jpg
+output:
+  type: detection
+  schema: {x1: float, y1: float, x2: float, y2: float, label: str, confidence: float}
+  labels: [empty_facing]
+metric:
+  primary: map@0.5
+  secondary: [precision, recall]
+  min_acceptable: 0.6
+constraints:
+  max_latency_per_item_s: 2
+  deploy_target: cpu
+budget:
+  gpu_hours: 2
+  api_usd: 10
+  wall_clock_hours: 4
+hints:
+  classes: [empty_facing]

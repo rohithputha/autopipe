@@ -1,0 +1,12 @@
+{
+  "events": [
+    {
+      "start_s": 3.4,
+      "end_s": 6.467,
+      "label": "forklift_person_proximity",
+      "confidence": 1.0
+    }
+  ],
+  "tolerance_s": 0.5,
+  "note": "ground truth from the synthetic scene"
+}

@@ -1,0 +1,6 @@
+pipeline_id: pl_meeting_reference
+blocks:
+  - {id: audio, type: audio_extractor}
+  - {id: asr, type: asr, params: {model: "registry://sidecar-captions"}, inputs: [audio.audio]}
+  - {id: ext, type: llm_extractor, params: {model: "registry://pattern-extractor"}, inputs: [asr.transcript]}
+outputs: [ext.items]

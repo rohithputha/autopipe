@@ -1,0 +1,11 @@
+# Reference pipeline used by CI to check the example's minimum score (not what runs ship).
+pipeline_id: pl_forklift_reference
+description: Strong (slow) detector -> tracker -> ground-plane distance rule -> events
+blocks:
+  - {id: sampler, type: frame_sampler, params: {fps: 5}}
+  - {id: det, type: detector, params: {model: "registry://det-large-sim@v1", classes: [person, forklift], conf: 0.35}, inputs: [sampler.frames]}
+  - {id: trk, type: tracker, params: {algo: bytetrack, max_age_s: 3.0}, inputs: [det.boxes]}
+  - {id: geo, type: depth_or_homography, params: {source: sidecar}}
+  - {id: rule, type: rule_engine, params: {expr: "distance(person, forklift) < 2.0"}, inputs: [trk.tracks, geo.homography]}
+  - {id: merge, type: temporal_merger, params: {label: forklift_person_proximity, gap_s: 1.6, min_len_s: 0.5}, inputs: [rule.hits]}
+outputs: [merge.events]

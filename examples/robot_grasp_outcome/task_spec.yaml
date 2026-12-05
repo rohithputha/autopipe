@@ -1,0 +1,32 @@
+task_id: tsk_robot_grasp_outcome
+title: Robot grasp outcome
+description: >
+  For each robot-arm episode video, say whether the grasp succeeded, and if it failed,
+  when it failed (the moment the object was dropped or the empty gripper lifted).
+modality: video
+input:
+  format: mp4
+  typical_duration_s: 8
+  fps: 10
+output:
+  type: classification
+  schema:
+    label: str
+    confidence: float
+    time_s: float
+  labels: [success, failure]
+metric:
+  primary: accuracy
+  secondary: [macro_f1, mean_time_error]
+  min_acceptable: 0.85
+constraints:
+  max_latency_per_item_s: 10
+  deploy_target: gpu_t4
+budget:
+  gpu_hours: 5
+  api_usd: 20
+  wall_clock_hours: 6
+hints:
+  classes: [object, gripper]
+  success_label: success
+  failure_label: failure

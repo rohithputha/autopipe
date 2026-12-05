@@ -1,0 +1,9 @@
+{
+  "file": "grasp_episode.mp4",
+  "label": "failure",
+  "time_s": 4.8739032641673035,
+  "meta": {
+    "outcome": "slip",
+    "seed": 1
+  }
+}

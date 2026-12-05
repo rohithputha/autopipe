@@ -1,0 +1,22 @@
+task_id: tsk_meeting_action_items
+title: Meeting action items
+description: From meeting recordings, list action items with the speaker who said them and the timestamp.
+modality: multimodal
+input:
+  format: mp4
+  typical_duration_s: 40
+output:
+  type: extraction
+  schema: {text: str, speaker: str, time_s: float}
+metric:
+  primary: judge_f1
+  secondary: [precision, recall]
+  min_acceptable: 0.6
+constraints:
+  deploy_target: cpu
+budget:
+  gpu_hours: 2
+  api_usd: 10
+  wall_clock_hours: 4
+hints:
+  captions: sidecar

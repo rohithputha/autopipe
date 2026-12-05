@@ -1,0 +1,36 @@
+task_id: tsk_forklift_proximity
+title: Forklift–person proximity alerts
+description: >
+  Flag every moment a forklift comes within 2 m of a person in warehouse CCTV,
+  with a timestamp and a clip.
+modality: video
+input:
+  format: mp4
+  typical_duration_s: 10
+  fps: 15
+output:
+  type: temporal_events
+  schema:
+    start_s: float
+    end_s: float
+    label: str
+    confidence: float
+    evidence_clip_uri: str
+  labels: [forklift_person_proximity]
+metric:
+  primary: event_f1@iou0.5
+  secondary: [precision, recall, latency_p95_ms]
+  min_acceptable: 0.75
+constraints:
+  max_latency_per_minute_video_s: 30
+  deploy_target: gpu_t4
+  max_cost_per_hour_video_usd: 0.50
+budget:
+  gpu_hours: 20
+  api_usd: 50
+  wall_clock_hours: 24
+hints:
+  classes: [person, forklift]
+  distance_threshold_m: 2.0
+  calibration: sidecar
+  event_label: forklift_person_proximity

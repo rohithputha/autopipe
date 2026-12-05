@@ -1,0 +1,98 @@
+{
+ "meeting_00.mp4": {
+  "items": [
+   {
+    "text": "Can you send the pricing sheet to finance, Alice?",
+    "speaker": "Carol",
+    "time_s": 6.04
+   },
+   {
+    "text": "Action item: update the onboarding docs with the new screenshots.",
+    "speaker": "Bob",
+    "time_s": 14.66
+   },
+   {
+    "text": "Let's make sure the legal review is done before launch.",
+    "speaker": "Alice",
+    "time_s": 21.74
+   }
+  ]
+ },
+ "meeting_01.mp4": {
+  "items": [
+   {
+    "text": "I will finish the dashboard export by Friday.",
+    "speaker": "Bob",
+    "time_s": 6.04
+   },
+   {
+    "text": "I'll schedule the customer interviews for next week.",
+    "speaker": "Alice",
+    "time_s": 14.5
+   },
+   {
+    "text": "Action item: update the onboarding docs with the new screenshots.",
+    "speaker": "Bob",
+    "time_s": 18.08
+   },
+   {
+    "text": "Let's make sure the legal review is done before launch.",
+    "speaker": "Alice",
+    "time_s": 25.16
+   }
+  ]
+ },
+ "meeting_02.mp4": {
+  "items": [
+   {
+    "text": "I will finish the dashboard export by Friday.",
+    "speaker": "Bob",
+    "time_s": 3.38
+   },
+   {
+    "text": "I'll schedule the customer interviews for next week.",
+    "speaker": "Alice",
+    "time_s": 11.84
+   },
+   {
+    "text": "Action item: update the onboarding docs with the new screenshots.",
+    "speaker": "Bob",
+    "time_s": 15.42
+   },
+   {
+    "text": "Let's make sure the legal review is done before launch.",
+    "speaker": "Alice",
+    "time_s": 22.5
+   }
+  ]
+ },
+ "meeting_03.mp4": {
+  "items": [
+   {
+    "text": "I will finish the dashboard export by Friday.",
+    "speaker": "Bob",
+    "time_s": 3.38
+   },
+   {
+    "text": "Can you send the pricing sheet to finance, Alice?",
+    "speaker": "Carol",
+    "time_s": 6.68
+   },
+   {
+    "text": "I'll schedule the customer interviews for next week.",
+    "speaker": "Alice",
+    "time_s": 12.32
+   },
+   {
+    "text": "Action item: update the onboarding docs with the new screenshots.",
+    "speaker": "Bob",
+    "time_s": 15.9
+   },
+   {
+    "text": "Let's make sure the legal review is done before launch.",
+    "speaker": "Alice",
+    "time_s": 22.98
+   }
+  ]
+ }
+}

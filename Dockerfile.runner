@@ -1,0 +1,9 @@
+# Image used by DockerBackend to run experiment / fine-tune jobs (no network at run time).
+# Build with:  autopipe build-runner   (bundles the autopipe wheel + dependency wheels, then docker build)
+FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+COPY wheels/ /wheels/
+RUN pip install --no-cache-dir --no-index --find-links /wheels autopipe \
+    || pip install --no-cache-dir --find-links /wheels autopipe
+ENV PYTHONUNBUFFERED=1 AUTOPIPE_OFFLINE=1
+WORKDIR /work

@@ -1,0 +1,7 @@
+pipeline_id: pl_search_reference
+blocks:
+  - {id: win, type: clip_windower, params: {window_s: 2.0, stride_s: 2.0, fps: 4}}
+  - {id: emb, type: video_clip_embedder, params: {model: "registry://colormotion-embed-sim"}, inputs: [win.windows]}
+  - {id: q, type: text_embedder, params: {model: "registry://keyword-text-embed-sim"}}
+  - {id: idx, type: vector_index, params: {k: 5}, inputs: [emb.embeddings, q.query_embeddings]}
+outputs: [idx.retrieval]

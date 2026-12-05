@@ -1,0 +1,3 @@
+# CI check: the reference pipeline (pipeline.yaml) must reach this score on the reference labels.
+min_score: 0.85
+max_mean_time_error_s: 1.0

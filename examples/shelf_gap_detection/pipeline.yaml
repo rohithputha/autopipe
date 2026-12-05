@@ -1,0 +1,5 @@
+pipeline_id: pl_shelf_reference
+blocks:
+  - {id: sampler, type: frame_sampler, params: {fps: 1}}
+  - {id: det, type: detector, params: {model: "registry://gap-finder-sim", classes: [empty_facing], conf: 0.3}, inputs: [sampler.frames]}
+outputs: [det.boxes]

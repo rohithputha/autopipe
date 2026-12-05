@@ -1,0 +1,13 @@
+{
+  "temporal": {
+    "preds": [[{"start_s": 0, "end_s": 4, "label": "a"}, {"start_s": 10, "end_s": 11, "label": "a"}], []],
+    "gts":   [[{"start_s": 1, "end_s": 4, "label": "a"}], [{"start_s": 2, "end_s": 3, "label": "a"}]],
+    "expected": {"tp": 1, "fp": 1, "fn": 1, "f1": 0.5}
+  },
+  "detection": {
+    "preds": [[{"label": "g", "x1": 0, "y1": 0, "x2": 10, "y2": 10, "score": 0.9},
+               {"label": "g", "x1": 50, "y1": 50, "x2": 60, "y2": 60, "score": 0.3}]],
+    "gts":   [[{"label": "g", "x1": 0, "y1": 0, "x2": 10, "y2": 10}, {"label": "g", "x1": 100, "y1": 100, "x2": 110, "y2": 110}]],
+    "expected_map": 0.5
+  }
+}

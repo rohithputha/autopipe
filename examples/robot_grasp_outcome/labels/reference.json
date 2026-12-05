@@ -1,0 +1,194 @@
+{
+ "episode_000.mp4": {
+  "label": "failure",
+  "time_s": 4.65137163748457,
+  "meta": {
+   "outcome": "slip",
+   "seed": 2000
+  }
+ },
+ "episode_001.mp4": {
+  "label": "success",
+  "time_s": null,
+  "meta": {
+   "outcome": "success",
+   "seed": 2001
+  }
+ },
+ "episode_002.mp4": {
+  "label": "failure",
+  "time_s": 3.5,
+  "meta": {
+   "outcome": "miss",
+   "seed": 2002
+  }
+ },
+ "episode_003.mp4": {
+  "label": "success",
+  "time_s": null,
+  "meta": {
+   "outcome": "success",
+   "seed": 2003
+  }
+ },
+ "episode_004.mp4": {
+  "label": "failure",
+  "time_s": 6.34091846047542,
+  "meta": {
+   "outcome": "slip",
+   "seed": 2004
+  }
+ },
+ "episode_005.mp4": {
+  "label": "failure",
+  "time_s": 6.129646235062806,
+  "meta": {
+   "outcome": "slip",
+   "seed": 2005
+  }
+ },
+ "episode_006.mp4": {
+  "label": "failure",
+  "time_s": 3.5,
+  "meta": {
+   "outcome": "miss",
+   "seed": 2006
+  }
+ },
+ "episode_007.mp4": {
+  "label": "failure",
+  "time_s": 5.01185509404639,
+  "meta": {
+   "outcome": "slip",
+   "seed": 2007
+  }
+ },
+ "episode_008.mp4": {
+  "label": "failure",
+  "time_s": 3.5,
+  "meta": {
+   "outcome": "miss",
+   "seed": 2008
+  }
+ },
+ "episode_009.mp4": {
+  "label": "success",
+  "time_s": null,
+  "meta": {
+   "outcome": "success",
+   "seed": 2009
+  }
+ },
+ "episode_010.mp4": {
+  "label": "success",
+  "time_s": null,
+  "meta": {
+   "outcome": "success",
+   "seed": 2010
+  }
+ },
+ "episode_011.mp4": {
+  "label": "failure",
+  "time_s": 5.897246356042164,
+  "meta": {
+   "outcome": "slip",
+   "seed": 2011
+  }
+ },
+ "episode_012.mp4": {
+  "label": "success",
+  "time_s": null,
+  "meta": {
+   "outcome": "success",
+   "seed": 2012
+  }
+ },
+ "episode_013.mp4": {
+  "label": "success",
+  "time_s": null,
+  "meta": {
+   "outcome": "success",
+   "seed": 2013
+  }
+ },
+ "episode_014.mp4": {
+  "label": "failure",
+  "time_s": 3.5,
+  "meta": {
+   "outcome": "miss",
+   "seed": 2014
+  }
+ },
+ "episode_015.mp4": {
+  "label": "failure",
+  "time_s": 6.065712862061412,
+  "meta": {
+   "outcome": "slip",
+   "seed": 2015
+  }
+ },
+ "episode_016.mp4": {
+  "label": "failure",
+  "time_s": 3.5,
+  "meta": {
+   "outcome": "miss",
+   "seed": 2016
+  }
+ },
+ "episode_017.mp4": {
+  "label": "failure",
+  "time_s": 3.5,
+  "meta": {
+   "outcome": "miss",
+   "seed": 2017
+  }
+ },
+ "episode_018.mp4": {
+  "label": "success",
+  "time_s": null,
+  "meta": {
+   "outcome": "success",
+   "seed": 2018
+  }
+ },
+ "episode_019.mp4": {
+  "label": "success",
+  "time_s": null,
+  "meta": {
+   "outcome": "success",
+   "seed": 2019
+  }
+ },
+ "episode_020.mp4": {
+  "label": "success",
+  "time_s": null,
+  "meta": {
+   "outcome": "success",
+   "seed": 2020
+  }
+ },
+ "episode_021.mp4": {
+  "label": "failure",
+  "time_s": 5.725679766610311,
+  "meta": {
+   "outcome": "slip",
+   "seed": 2021
+  }
+ },
+ "episode_022.mp4": {
+  "label": "success",
+  "time_s": null,
+  "meta": {
+   "outcome": "success",
+   "seed": 2022
+  }
+ },
+ "episode_023.mp4": {
+  "label": "success",
+  "time_s": null,
+  "meta": {
+   "outcome": "success",
+   "seed": 2023
+  }
+ }
+}

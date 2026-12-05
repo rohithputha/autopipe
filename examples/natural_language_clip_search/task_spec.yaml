@@ -1,0 +1,23 @@
+task_id: tsk_natural_language_clip_search
+title: Natural-language clip search
+description: Given a text query, return the top 5 clips (video + time span) from a set of long videos.
+modality: video
+input:
+  format: mp4
+  typical_duration_s: 12
+output:
+  type: retrieval
+  schema: {item: str, start_s: float, end_s: float, score: float}
+metric:
+  primary: recall@5
+  secondary: [mrr]
+  min_acceptable: 0.6
+constraints:
+  deploy_target: cpu
+budget:
+  gpu_hours: 2
+  api_usd: 10
+  wall_clock_hours: 4
+hints:
+  window_s: 2.0
+  corpus: true

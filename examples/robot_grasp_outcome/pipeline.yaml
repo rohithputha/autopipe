@@ -1,0 +1,7 @@
+pipeline_id: pl_grasp_reference
+blocks:
+  - {id: sampler, type: frame_sampler, params: {fps: 2.5}}
+  - {id: det, type: detector, params: {model: "registry://det-large-sim", classes: [object, gripper], conf: 0.3}, inputs: [sampler.frames]}
+  - {id: rule, type: rule_engine, params: {exprs: {main: "y(object) < 0.68", gripper_up: "height(gripper) < 0.7"}}, inputs: [det.boxes]}
+  - {id: loc, type: event_localizer, params: {mode: episode_outcome, success_channel: main, fallback_channel: gripper_up, final_window_s: 1.0}, inputs: [rule.hits]}
+outputs: [loc.outcome]
