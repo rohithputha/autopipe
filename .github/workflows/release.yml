@@ -1,0 +1,51 @@
+# Builds the standalone `autopipe` executable on each OS and attaches it to a GitHub release.
+# Publish a release (Releases -> Draft a new release, tag e.g. v0.1.0 on main) and this fills in the files.
+# To redo a release's files: Actions -> release-executables -> Run workflow, with the tag.
+name: release-executables
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach executables to (e.g. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, macos-14, macos-13, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[llm]" pyinstaller
+      - name: Build
+        run: scripts/build_executable.sh
+      - name: Smoke test
+        run: |
+          exe=dist/autopipe; [ -f dist/autopipe.exe ] && exe=dist/autopipe.exe
+          "$exe" --version
+          AUTOPIPE_OFFLINE=1 AUTOPIPE_HOME="$RUNNER_TEMP/ap" "$exe" validate examples/*/task_spec.yaml
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/autopipe-* --clobber

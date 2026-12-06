@@ -8,10 +8,10 @@ os=$(python -c "import platform; print({'Darwin': 'macos'}.get(platform.system()
 arch=$(python -c "import platform; m = platform.machine().lower(); print({'amd64': 'x86_64', 'aarch64': 'arm64'}.get(m, m))")
 name="autopipe-${version}-${os}-${arch}"
 pyinstaller --noconfirm --clean --onefile --name autopipe \
-  --distpath dist --workpath build/pyinstaller --specpath build/pyinstaller \
-  --paths "$PWD" --collect-submodules autopipe --collect-data autopipe \
-  --add-data "$PWD/autopipe/research/predict_harness.py:autopipe/research" \
-  --add-data "$PWD/autopipe/research/mcp_shim.py:autopipe/research" \
+  --distpath dist --workpath build/pyinstaller \
+  --paths . --collect-submodules autopipe --collect-data autopipe \
+  --add-data "autopipe/research/predict_harness.py:autopipe/research" \
+  --add-data "autopipe/research/mcp_shim.py:autopipe/research" \
   --collect-submodules uvicorn --collect-submodules sqlalchemy.dialects.sqlite \
   --collect-submodules anthropic \
   --exclude-module pytest --exclude-module mypy --exclude-module ruff --exclude-module matplotlib \
@@ -22,4 +22,5 @@ exe=dist/autopipe
 "$exe" --version
 cp "$exe" "dist/${name}${exe##dist/autopipe}"
 (cd dist && sha256sum "${name}"* > "${name}.sha256" 2>/dev/null || shasum -a 256 "${name}"* > "${name}.sha256")
+rm -f autopipe.spec
 echo "built dist/${name}"
