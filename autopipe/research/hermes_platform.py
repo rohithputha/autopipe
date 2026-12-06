@@ -230,6 +230,9 @@ class HermesPlatform:
             prov = {"api": f"{proxy}/chatgpt/v1", "api_key": s.proxy_key, "transport": "codex_responses",
                     "default_model": s.model, "discover_models": False,
                     "context_length": int(os.environ.get("AUTOPIPE_CHATGPT_CONTEXT") or 200_000)}
+        from autopipe._frozen import FROZEN, module_cmd
+
+        shim = module_cmd("autopipe.research.mcp_shim") if FROZEN else [sys.executable, "-I", mcp_shim.__file__]
         ws = str(s.workspace)
         terminal: dict[str, Any] = {"backend": backend, "cwd": ws}
         if backend == "docker":
@@ -243,7 +246,7 @@ class HermesPlatform:
             "agent": {"reasoning_effort": s.definition.effort, "max_turns": 400},
             "terminal": terminal,
             "mcp_servers": {"autopipe": {
-                "command": sys.executable, "args": ["-I", mcp_shim.__file__],
+                "command": shim[0], "args": shim[1:],
                 "env": {"AUTOPIPE_TOOLS_URL": proxy, "AUTOPIPE_TOOLS_KEY": s.proxy_key},
                 "timeout": 21600, "connect_timeout": 60}},
             "tools": {"tool_search": {"enabled": "off"}},

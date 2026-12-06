@@ -324,6 +324,9 @@ def cmd_api(a: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="autopipe", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("-v", "--verbose", action="store_true")
+    from autopipe import __version__
+
+    p.add_argument("--version", action="version", version=f"autopipe {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("validate", help="validate YAML contracts")
@@ -446,7 +449,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     import logging
 
-    a = build_parser().parse_args(argv)
+    from autopipe._frozen import RUN_MODULE, run_module
+
+    args = sys.argv[1:] if argv is None else argv
+    if args[:1] == [RUN_MODULE]:  # the executable running one of its own modules (jobs, the MCP shim)
+        return run_module(args[1:])
+    a = build_parser().parse_args(args)
     logging.basicConfig(level=logging.INFO if a.verbose else logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     return int(a.fn(a) or 0)
 

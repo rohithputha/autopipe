@@ -12,7 +12,6 @@ import os
 import shutil
 import signal
 import subprocess
-import sys
 import time
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -21,6 +20,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from autopipe._frozen import module_cmd
 from autopipe.registry import autopipe_home
 
 
@@ -111,7 +111,7 @@ class LocalProcessBackend(JobBackend):
         d = self.prepare(spec)
         log = open(d / "job.log", "wb")
         env = {**os.environ, "AUTOPIPE_HOME": str(autopipe_home()), "PYTHONUNBUFFERED": "1"}
-        proc = subprocess.Popen([sys.executable, "-m", "autopipe.runner.job_entry", str(d)], stdout=log,
+        proc = subprocess.Popen(module_cmd("autopipe.runner.job_entry", str(d)), stdout=log,
                                 stderr=subprocess.STDOUT, env=env, start_new_session=True)
         self._procs[spec.job_id] = proc
         return JobHandle(spec.job_id, self.name, str(proc.pid), str(d), gpus=spec.gpus)

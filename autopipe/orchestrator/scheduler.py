@@ -21,6 +21,12 @@ def code_hash() -> str:
     """Hash of the autopipe package source (recorded on every experiment)."""
     global _CODE_HASH
     if _CODE_HASH is None:
+        from autopipe import __version__
+        from autopipe._frozen import FROZEN
+
+        if FROZEN:  # the executable carries no source files: its release identifies the code
+            _CODE_HASH = hashlib.sha256(f"autopipe-executable-{__version__}".encode()).hexdigest()[:16]
+            return _CODE_HASH
         root = Path(__file__).resolve().parents[1]
         h = hashlib.sha256()
         for p in sorted(root.rglob("*")):

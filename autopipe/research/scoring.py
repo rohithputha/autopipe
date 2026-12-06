@@ -12,7 +12,6 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -67,10 +66,13 @@ def prepare_job(cfg: dict[str, Any], job_dir: Path) -> dict[str, Any]:
     if not (snap / "predict.py").exists():
         raise ScoringError("candidate has no predict.py")
     log: list[str] = []
-    py = sys.executable
-    if (snap / "requirements.txt").exists() or (snap / "setup.sh").exists():
+    from autopipe._frozen import FROZEN, host_python
+
+    py = host_python()
+    # the executable has no Python packages to share, so its candidates always get their own virtualenv
+    if FROZEN or (snap / "requirements.txt").exists() or (snap / "setup.sh").exists():
         venv = snap / ".venv"
-        _run([sys.executable, "-m", "venv", "--system-site-packages", str(venv)], snap, log, 600)
+        _run([py, "-m", "venv", "--system-site-packages", str(venv)], snap, log, 600)
         py = str(venv / "bin" / "python")
         if (snap / "requirements.txt").exists():
             _run([py, "-m", "pip", "install", "-q", "-r", "requirements.txt"], snap, log, 1800)

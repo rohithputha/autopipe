@@ -11,6 +11,27 @@ description + data ─▶ Data Profiler ─▶ Spec Agent ─▶ Eval Builder �
    ─▶ [GATE 2: human approves the winner] ─▶ Packager (Docker + POST /process + batch CLI) ─▶ Run Report
 ```
 
+## Download (v0.1.0)
+
+A standalone executable for **Linux x86_64** is on the
+[v0.1.0 release](https://github.com/rohithputha/autopipe/releases/tag/v0.1.0). It needs no Python install.
+
+```bash
+curl -LO https://github.com/rohithputha/autopipe/releases/download/v0.1.0/autopipe-0.1.0-linux-x86_64
+chmod +x autopipe-0.1.0-linux-x86_64 && sudo mv autopipe-0.1.0-linux-x86_64 /usr/local/bin/autopipe
+autopipe --version
+```
+
+- It contains the CLI and the REST API (`autopipe api --worker`). The web UI is not inside it: run it from a source
+  checkout (`cd web && npm install && npm run dev`) against the executable's API.
+- Built on Ubuntu 24.04: needs glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+, Fedora 40+). No macOS or Windows
+  build yet: on those, install from source (Quick start below), or build one with `scripts/build_executable.sh`.
+- `ffmpeg` must be on PATH for video tasks. Agentic research also needs `python3` on PATH (or `AUTOPIPE_PYTHON`):
+  agents' code runs in its own virtualenv, never inside the executable.
+- The example tasks are in the source archive on the release page (`examples/`).
+- The executable cannot build the docker runner image (`--backend docker`); use a source install for that.
+  Exports it makes install AutoPipe from this release's source archive when their image is built.
+
 ## Quick start
 
 ```bash

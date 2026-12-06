@@ -105,10 +105,16 @@ def export_pipeline(manifest: PipelineManifest, spec: TaskSpec, exp: ExperimentR
         res = run_pipeline(pinned, dst if sample.is_file() else sample, registry=reg_export,
                            deploy_target=spec.constraints.deploy_target.value)
         (exp_dir / "outputs.json").write_text(json.dumps(serialize_outputs(res), indent=2, default=str))
+    from autopipe import SOURCE_URL, __version__
+    from autopipe._frozen import FROZEN
+
+    source = f"{SOURCE_URL}/archive/refs/tags/v{__version__}.tar.gz"
     for name in ("Dockerfile", "README.md"):
         tpl = (TEMPLATES / name).read_text()
-        (out / name).write_text(tpl.replace("{{PIPELINE_ID}}", pinned.pipeline_id).replace("{{TITLE}}", spec.title))
-    if build_wheel:
+        (out / name).write_text(tpl.replace("{{PIPELINE_ID}}", pinned.pipeline_id).replace("{{TITLE}}", spec.title)
+                                .replace("{{AUTOPIPE_SOURCE}}", source))
+    (out / "wheels").mkdir(exist_ok=True)
+    if build_wheel and not FROZEN:  # the executable has no source tree to build from: the image installs `source`
         build_autopipe_wheel(out / "wheels")
     return out
 
@@ -143,6 +149,11 @@ def build_autopipe_wheel(dest: Path, bundle_deps: bool = True) -> Path:
 
 
 def _build_wheel(dest: Path) -> Path:
+    from autopipe._frozen import FROZEN
+
+    if FROZEN:
+        raise RuntimeError("the standalone executable cannot build AutoPipe wheels (or the docker runner image); "
+                           "use a source checkout for that: pip install -e .")
     dest.mkdir(parents=True, exist_ok=True)
     base = [sys.executable, "-m", "pip", "wheel", "--no-deps", "-q", "-w", str(dest), str(REPO_ROOT)]
     proc = subprocess.run(base, capture_output=True, text=True)

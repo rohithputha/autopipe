@@ -4,8 +4,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -r
 WORKDIR /app
 COPY wheels/ /app/wheels/
 # dependency wheels are bundled at export time, so this works without network access
+# (exports made by the standalone executable bundle no wheel: the image installs that release's source instead)
 RUN pip install --no-cache-dir --no-index --find-links /app/wheels autopipe \
-    || pip install --no-cache-dir --find-links /app/wheels autopipe
+    || pip install --no-cache-dir --find-links /app/wheels autopipe \
+    || pip install --no-cache-dir "{{AUTOPIPE_SOURCE}}"
 COPY . /app/
 ENV AUTOPIPE_HOME=/app/home \
     AUTOPIPE_REGISTRY_FILES=/app/registry.yaml \
