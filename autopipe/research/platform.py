@@ -572,7 +572,7 @@ class ScriptedPlatform:
         return dest
 
 
-def default_platform(provider: str = "claude") -> AgentPlatform:
+def default_platform(provider: str = "claude", harness: str = "default") -> AgentPlatform:
     """`claude`: Managed Agents when credentials are present and offline mode is off. `chatgpt`: a local agent loop
     on the user's ChatGPT plan (needs `autopipe login --chatgpt`). AUTOPIPE_AGENT_PLATFORM=scripted-demo selects
     the scripted demo agents instead (neither Claude nor ChatGPT; for UI work and the browser test)."""
@@ -583,6 +583,20 @@ def default_platform(provider: str = "claude") -> AgentPlatform:
 
         return demo_platform()
 
+    if harness not in ("default", "managed", "hermes", "loop"):
+        raise RuntimeError(f"unknown agent harness {harness!r} (default, managed, hermes or loop)")
+    if provider == "chatgpt" and harness == "managed":
+        raise RuntimeError("Managed Agents runs Claude only: pick the hermes or loop harness for ChatGPT")
+    if provider == "claude" and harness == "loop":
+        raise RuntimeError("the built-in loop is for ChatGPT only: pick managed or hermes for Claude")
+    if harness == "hermes" or (provider == "chatgpt" and harness == "default" and _hermes_ready()):
+        from autopipe.research.hermes_platform import HermesPlatform
+
+        if os.environ.get("AUTOPIPE_OFFLINE") == "1":
+            raise RuntimeError("agentic research needs a model: unset AUTOPIPE_OFFLINE")
+        hp = HermesPlatform(provider)
+        hp.check()
+        return hp
     if provider == "chatgpt":
         from autopipe.chatgpt_auth import SIGN_IN_COMMAND, default_auth
         from autopipe.research.chatgpt_platform import ChatGPTPlatform
@@ -601,3 +615,13 @@ def default_platform(provider: str = "claude") -> AgentPlatform:
         raise RuntimeError("agentic research needs Claude credentials: sign in with `autopipe login` (or set "
                            "ANTHROPIC_API_KEY), and unset AUTOPIPE_OFFLINE")
     return ManagedAgentsPlatform()
+
+
+def _hermes_ready() -> bool:
+    """Is Hermes set up, with somewhere to run agents' commands? (The default harness falls back otherwise.)"""
+    from autopipe.research.hermes_platform import _docker_ok, hermes_status
+
+    if not hermes_status()["available"]:
+        return False
+    sandbox = os.environ.get("AUTOPIPE_HERMES_SANDBOX", "").strip().lower()
+    return sandbox == "local" or (sandbox in ("", "docker") and _docker_ok())

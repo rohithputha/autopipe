@@ -194,6 +194,7 @@ export interface AuthStatus {
   providers?: { claude: boolean; chatgpt: boolean };
   sign_in_command: string;
   chatgpt?: ChatGPTStatus;
+  harnesses?: { managed: boolean; loop: boolean; hermes: { available: boolean; how?: string; home: string } };
 }
 
 export interface ChatGPTStatus {
@@ -210,6 +211,7 @@ export interface ChatGPTStatus {
 }
 
 export type AgentProvider = "claude" | "chatgpt";
+export type AgentHarness = "default" | "managed" | "hermes" | "loop";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -242,7 +244,7 @@ export const api = {
   },
   createRun(body: { description: string; data_dir: string; task_spec?: Record<string, unknown>;
     gate_mode: "human" | "auto"; labels_dir?: string | null; research_mode?: "catalog" | "agentic";
-    agent_budget_usd?: number | null; agent_provider?: AgentProvider }) {
+    agent_budget_usd?: number | null; agent_provider?: AgentProvider; agent_harness?: AgentHarness }) {
     return req<Run>("/runs", json(body));
   },
   listRuns: () => req<RunListItem[]>("/runs"),

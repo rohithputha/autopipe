@@ -42,7 +42,7 @@ export function SpendBar({ cost, budget }: { cost: number; budget: number }) {
 
 /** What an agent has used: dollars on Claude, model calls on a ChatGPT plan (which has no per-call price). */
 export function AgentSpend({ agent }: { agent: Agent }) {
-  if (agent.platform === "chatgpt") {
+  if (onChatGPTPlan(agent.platform)) {
     const used = agent.model_calls ?? 0, max = agent.max_calls ?? 0;
     const pct = max > 0 ? Math.min(100, (used / max) * 100) : 0;
     return (
@@ -56,7 +56,18 @@ export function AgentSpend({ agent }: { agent: Agent }) {
   return <SpendBar cost={agent.cost_usd} budget={agent.budget_usd} />;
 }
 
+/** ChatGPT-plan platforms meter model calls, not dollars ("chatgpt" loop, "hermes-chatgpt"). */
+export function onChatGPTPlan(platform: string): boolean {
+  return platform === "chatgpt" || platform.endsWith("-chatgpt");
+}
+
 export function PlatformNote({ platform }: { platform: string }) {
+  if (platform.startsWith("hermes-")) {
+    const gpt = platform.endsWith("chatgpt");
+    return <span className="badge gray" data-testid="hermes-note"
+      title={`Hermes Agent running on this machine, calling ${gpt ? "OpenAI models with your ChatGPT sign-in" : "Claude with your Claude credentials"} through AutoPipe's local proxy${gpt ? "" : "; spend is estimated from token usage"}`}>
+      Hermes · {gpt ? "ChatGPT plan" : "Claude"}</span>;
+  }
   if (platform === "chatgpt") {
     return <span className="badge gray" data-testid="chatgpt-note"
       title="A local agent loop calling OpenAI models with your ChatGPT sign-in; commands run on this machine">

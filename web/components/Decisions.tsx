@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AgentTag } from "@/components/AgentBits";
+import { AgentTag, onChatGPTPlan } from "@/components/AgentBits";
 import { Agent, AgentMessage, api, parseTs } from "@/lib/api";
 
 /** Everything agents are waiting on a person for: questions and budget requests. Answered in place. */
@@ -51,7 +51,7 @@ function DecisionCard({ runId, q, agent, onChange }: {
       </div>
       <div className="decision-text" data-testid="decision-text">{q.text}</div>
       {q.data?.context && <div className="muted small">{q.data.context}</div>}
-      {isBudget && agent?.platform === "chatgpt" ? (
+      {isBudget && agent && onChatGPTPlan(agent.platform) ? (
         <div className="row">
           <span className="small">Used {agent.model_calls ?? 0} model calls on your ChatGPT plan.</span>
           <button className="btn-primary" disabled={busy} data-testid="raise-budget"

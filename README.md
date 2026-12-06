@@ -115,6 +115,28 @@ autopipe new --description "..." --data ./data --research agentic --agents chatg
 - `AUTOPIPE_CHATGPT_MODEL` picks the model; by default the first one your plan lists for apps.
 - **Untested against OpenAI's live service.** Tests use fake OAuth and Responses endpoints. See decision 0017.
 
+### Running agents on Hermes Agent (`--harness hermes`)
+
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) can run the agents locally, for Claude or ChatGPT.
+Each agent gets its own Hermes profile and gateway. Model calls go through AutoPipe's local model proxy, which
+holds the credentials (your Claude sign-in or key, or your ChatGPT sign-in), meters spend, and enforces each
+agent's budget. Hermes itself is given no real key. AutoPipe's tools reach Hermes over MCP.
+
+```bash
+# install Hermes Agent per its README; `hermes` on PATH, or set AUTOPIPE_HERMES_BIN
+autopipe hermes-setup          # one-time: prepares $AUTOPIPE_HOME/hermes (leaves ~/.hermes alone)
+autopipe new --description "..." --data ./data --research agentic --agents chatgpt --harness hermes --drive
+```
+
+- Harnesses: `managed` (Claude Managed Agents, Claude only), `loop` (the built-in loop, ChatGPT only), `hermes`
+  (both). `default` means Managed Agents for Claude, and for ChatGPT Hermes if it is set up, else the loop.
+- Agents' commands run in Hermes's docker backend; `AUTOPIPE_HERMES_SANDBOX=local` runs them directly on your
+  machine (not isolated).
+- Claude spend is estimated at list price from each response's usage; check the Console for the bill.
+- Tested against a real Hermes install with scripted fake models only. The docker backend and real models through
+  the proxy are untested. Set `AUTOPIPE_TEST_HERMES_BIN` and `AUTOPIPE_TEST_HERMES_HOME` to run
+  `pytest -m hermes`. See decision 0018.
+
 ## Milestones (SPEC §11) and their checks
 
 | | acceptance check | test |

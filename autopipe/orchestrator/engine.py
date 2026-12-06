@@ -59,14 +59,15 @@ class Orchestrator:
         self.platform = platform  # AgentPlatform for research_mode=agentic (overrides the provider choice)
         self._platforms: dict[str, Any] = {}
 
-    def agent_platform(self, provider: str = "claude") -> Any:
+    def agent_platform(self, provider: str = "claude", harness: str = "default") -> Any:
         if self.platform is not None:
             return self.platform
-        if provider not in self._platforms:
+        key = f"{provider}/{harness}"
+        if key not in self._platforms:
             from autopipe.research.platform import default_platform
 
-            self._platforms[provider] = default_platform(provider)
-        return self._platforms[provider]
+            self._platforms[key] = default_platform(provider, harness)
+        return self._platforms[key]
 
     # ------------------------------------------------------------------ paths & helpers
     def run_dir(self, run_id: str) -> Path:
@@ -110,7 +111,7 @@ class Orchestrator:
             opts["labels_dir"] = str(Path(req.labels_dir).resolve())
         if req.research_mode == "agentic":
             try:
-                self.agent_platform(req.agent_provider)
+                self.agent_platform(req.agent_provider, req.agent_harness)
             except RuntimeError as e:
                 raise ValueError(str(e)) from None
         rid = self.db.create_run(description=req.description, data_dir=opts["data_dir"], gate_mode=req.gate_mode.value,
@@ -387,7 +388,8 @@ class Orchestrator:
         ref = opts["eval_ref"]
         dev, test = split_eval_set(self.evals.load(ref["task_id"], ref["version"]))
         sup = AgenticResearch(
-            self.db, run_id, self.agent_platform(opts.get("agent_provider", "claude")), spec, self.run_dir(run_id), BudgetMeter(spec.budget, self._usage(run)),
+            self.db, run_id, self.agent_platform(opts.get("agent_provider", "claude"),
+                                                      opts.get("agent_harness", "default")), spec, self.run_dir(run_id), BudgetMeter(spec.budget, self._usage(run)),
             get_backend(opts.get("backend", "local")), auto=GateMode(run["gate_mode"]) == GateMode.auto, opts=opts,
             stop_check=lambda: bool(self.db.get_run(run_id).get("stop_requested")), data_version=_data_version(run),
             eval_version=run["eval_version"])

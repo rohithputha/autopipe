@@ -37,7 +37,8 @@ include = ["autopipe*"]
 [tool.pytest.ini_options]
 testpaths = ["tests", "autopipe"]
 python_files = ["test_*.py"]
-markers = ["slow: tests that take more than ~20 s", "docker: tests that need a docker daemon"]
+markers = ["slow: tests that take more than ~20 s", "docker: tests that need a docker daemon",
+           "hermes: tests that need a prepared Hermes Agent (AUTOPIPE_TEST_HERMES_BIN/HOME)"]
 addopts = "-q"
 
 [tool.ruff]

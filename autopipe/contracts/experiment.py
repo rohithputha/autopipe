@@ -81,6 +81,9 @@ class RunCreate(BaseModel):
     agent_budget_usd: float | None = None  # per Engineer session; default: 90% of the API budget split evenly
     researcher_budget_usd: float | None = None
     agent_provider: str = Field("claude", pattern="^(claude|chatgpt)$")  # whose models/subscription the agents use
+    # the agent loop: managed (Claude Managed Agents), hermes (Hermes Agent, local), loop (built-in, ChatGPT only);
+    # default: managed for Claude, hermes for ChatGPT when it is set up, else loop
+    agent_harness: str = Field("default", pattern="^(default|managed|hermes|loop)$")
     max_submissions: int = 8  # per Engineer
     agent_wall_hours: float | None = None  # default: 90% of the remaining wall-clock budget
 

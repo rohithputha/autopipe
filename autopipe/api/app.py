@@ -155,9 +155,12 @@ def create_app(inline_worker: bool = False, orchestrator: Orchestrator | None = 
         demo = os.environ.get("AUTOPIPE_AGENT_PLATFORM") == "scripted-demo"
         providers = {"claude": demo or (st["signed_in"] and not offline),
                      "chatgpt": demo or (bool(gpt.get("plan_usage")) and not offline)}
+        from autopipe.research.hermes_platform import hermes_status
+
         return {**st, "offline": offline, "scripted_demo_agents": demo,
                 "agentic_available": any(providers.values()), "providers": providers,
-                "sign_in_command": SIGN_IN_COMMAND, "chatgpt": gpt}
+                "sign_in_command": SIGN_IN_COMMAND, "chatgpt": gpt,
+                "harnesses": {"managed": True, "loop": True, "hermes": hermes_status()}}
 
     def _local_only(request: Request) -> None:
         # the OAuth callback listens on this machine's loopback, and a sign-in changes whose plan agents use:
@@ -415,7 +418,7 @@ def create_app(inline_worker: bool = False, orchestrator: Orchestrator | None = 
     def agent_budget(run_id: str, agent_id: str, body: BudgetBody) -> dict[str, Any]:
         a = get_agent(run_id, agent_id)
         require_active(run_id, a)
-        if a["platform"] == "chatgpt":  # plan usage has no price: a raise grants another block of model calls
+        if str(a["platform"]).endswith("chatgpt"):  # plan usage has no price: a raise grants another block of model calls
             mid = o.db.add_agent_message(run_id, agent_id, "to_agent", "budget", "more model calls",
                                          {"budget_usd": float(a["budget_usd"] or 0), "calls": True})
             _answer_budget_questions(run_id, agent_id, "Granted another block of model calls")

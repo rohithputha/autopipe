@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
-import { AgentSpend, AgentStatusBadge, AgentTag, PlatformNote } from "@/components/AgentBits";
+import { AgentSpend, AgentStatusBadge, AgentTag, onChatGPTPlan, PlatformNote } from "@/components/AgentBits";
 import Decisions from "@/components/Decisions";
 import {
   Agent, AgentMessage, api, fmt, parseTs, Run, Submission, TERMINAL_STATES,
@@ -186,7 +186,7 @@ export default function AgentThread() {
             <button className="btn-primary" disabled={busy || !text.trim()} data-testid="send-steer"
               onClick={() => act(() => api.sendMessage(id, agentId, text.trim()), () => setText(""))}>Send</button>
           </div>
-          {agent.platform === "chatgpt" ? (
+          {onChatGPTPlan(agent.platform) ? (
           <div className="row" style={{ marginTop: 10 }}>
             <span className="small">Model calls: {agent.model_calls ?? 0} of {agent.max_calls ?? "?"} (ChatGPT plan)</span>
             <button disabled={busy} data-testid="thread-raise-budget"

@@ -170,7 +170,7 @@ def cmd_new(a: argparse.Namespace) -> int:
                                  labels_dir=a.labels, max_rounds=a.max_rounds, parallelism=a.parallelism,
                                  backend=a.backend, research_mode=a.research,
                                  agent_budget_usd=a.agent_budget_usd, max_submissions=a.max_submissions,
-                                 agent_provider=a.agents))
+                                 agent_provider=a.agents, agent_harness=a.harness))
     print(rid)
     if a.drive:
         state = o.drive(rid)
@@ -302,6 +302,15 @@ def cmd_auth_status(a: argparse.Namespace) -> int:
     return 0 if st["signed_in"] or g.get("plan_usage") else 1
 
 
+def cmd_hermes_setup(a: argparse.Namespace) -> int:
+    from autopipe.research import hermes_platform
+
+    rc = hermes_platform.setup(a.bin)
+    st = hermes_platform.hermes_status()
+    print("Hermes harness: " + ("ready" if st["available"] else st.get("how", "not ready")) + f" ({st['home']})")
+    return rc
+
+
 def cmd_api(a: argparse.Namespace) -> int:
     import uvicorn
 
@@ -367,7 +376,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--research", default="catalog", choices=["catalog", "agentic"],
                    help="agentic: coding agents research and write the candidates (needs a sign-in)")
     s.add_argument("--agents", default="claude", choices=["claude", "chatgpt"],
-                   help="agentic: Claude Managed Agents (default) or a local agent loop on your ChatGPT plan")
+                   help="agentic: whose models the agents use: Claude (default) or your ChatGPT plan")
+    s.add_argument("--harness", default="default", choices=["default", "managed", "hermes", "loop"],
+                   help="agentic: the agent loop: managed (Claude Managed Agents), hermes (Hermes Agent, local; "
+                        "needs `autopipe hermes-setup`), loop (built-in, ChatGPT only). default: managed for "
+                        "Claude, hermes for ChatGPT when set up, else loop")
     s.add_argument("--agent-budget-usd", type=float, help="hard spend limit per Engineer session")
     s.add_argument("--max-submissions", type=int, default=8, help="per Engineer")
     s.add_argument("--drive", action="store_true", help="advance the run now (until a gate or the end)")
@@ -417,6 +430,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_logout)
     s = sub.add_parser("whoami", help="which Claude / ChatGPT sign-in AutoPipe will use")
     s.set_defaults(fn=cmd_auth_status)
+
+    s = sub.add_parser("hermes-setup", help="prepare AutoPipe's own Hermes Agent home (one-time install)")
+    s.add_argument("--bin", help="path to the `hermes` executable (default: AUTOPIPE_HERMES_BIN or PATH)")
+    s.set_defaults(fn=cmd_hermes_setup)
 
     s = sub.add_parser("api", help="platform REST API")
     s.add_argument("--host", default="127.0.0.1")
